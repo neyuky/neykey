@@ -1,0 +1,14 @@
+neykey.db
+__pycache__/
+*.pyc
+config.local.json
+data/quota.json
+data/settings.json
+*.db-wal
+*.db-shm
+.venv/
+build/
+dist/
+*.spec
+.pytest_cache/
+app/providers/_default_client.py

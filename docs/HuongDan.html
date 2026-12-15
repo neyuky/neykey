@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeyKey – Hướng dẫn cài đặt</title>
+<style>
+  :root { --bg:#0f1720; --card:#16212d; --line:#26364a; --text:#e6edf3; --muted:#9fb0c3; --accent:#3b8ed0; --good:#3fb950; --warn:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:30px; margin:0 0 4px; }
+  h2 { font-size:22px; margin:44px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:17px; margin:26px 0 6px; }
+  p, li { color:var(--text); }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  a { color:#6cb6ff; }
+  code, kbd { background:#0b1118; border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-family:Consolas, monospace; font-size:13.5px; }
+  kbd { font-family:"Segoe UI", sans-serif; }
+  table { width:100%; border-collapse:collapse; margin:10px 0 16px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  ol li, ul li { margin:4px 0; }
+  .box { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:12px 16px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  .box.good { border-left-color:var(--good); }
+  .toc { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 20px; }
+  .toc ol { margin:6px 0; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:#1f3a57; color:#cfe3f7; margin-left:6px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>NeyKey – Hướng dẫn cài đặt</h1>
+<p class="sub">Từ lúc mở app lần đầu tới lúc dùng đủ mọi tính năng. Làm theo thứ tự, mỗi phần chỉ làm 1 lần.</p>
+
+<div class="toc"><b>Mục lục</b>
+<ol>
+  <li><a href="#muc">Cần làm những gì? (3 mức)</a></li>
+  <li><a href="#mo">Mở app lần đầu</a></li>
+  <li><a href="#profile">Tạo profile cho kênh</a></li>
+  <li><a href="#key">YouTube API key</a> <span class="tag">~5 phút</span></li>
+  <li><a href="#login">Đăng nhập kênh</a> <span class="tag">~1 phút</span></li>
+  <li><a href="#own">Tuỳ chọn: OAuth client riêng</a> <span class="tag">~10 phút</span></li>
+  <li><a href="#nhieu">Nhiều kênh / nhiều máy</a></li>
+  <li><a href="#capnhat">Tự cập nhật &amp; bản mới</a></li>
+  <li><a href="#dung">Bắt đầu dùng</a></li>
+  <li><a href="#loi">Lỗi thường gặp</a></li>
+  <li><a href="#rieng">Quyền riêng tư &amp; bảo mật</a></li>
+</ol></div>
+
+<h2 id="muc">1. Cần làm những gì? (3 mức)</h2>
+<table>
+  <tr><th>Mức</th><th>Cần làm</th><th>Dùng được</th></tr>
+  <tr><td><b>0. Không làm gì</b></td><td>Chỉ mở app</td><td>Khám phá từ khóa (gợi ý + Google Trends), thư viện, theo dõi. Thiếu điểm <i>Dễ chen</i> / <i>Độ mới</i>.</td></tr>
+  <tr><td><b>1. Có API key</b></td><td><a href="#key">Phần 4</a></td><td>Điểm từ khóa đầy đủ, đồng bộ kênh (số công khai), <i>Tìm cho kênh</i>, chủ đề hợp kênh.</td></tr>
+  <tr><td><b>2. Đăng nhập kênh</b></td><td><a href="#login">Phần 5</a></td><td>Đủ hết: thời gian xem, độ giữ chân, nguồn lượt xem, sub từng video, cột <i>Hợp kênh</i>, cảnh báo người xem bỏ sớm, phân loại Shorts chuẩn.</td></tr>
+</table>
+<div class="box good">Khuyên làm cả 3 phần: <b>Profile → API key → Đăng nhập kênh</b>. Tổng cộng khoảng 10 phút.</div>
+
+<h2 id="mo">2. Mở app lần đầu</h2>
+<ol>
+  <li>Giải nén / chép nguyên thư mục <code>NeyKey</code> vào chỗ bạn muốn (vd <code>D:\NeyKey</code>). Không cần cài Python hay gì thêm.</li>
+  <li>Chạy <code>NeyKey.exe</code>.</li>
+  <li>Nếu Windows hiện <b>"Windows protected your PC"</b> (SmartScreen): bấm <kbd>More info</kbd> → <kbd>Run anyway</kbd>. App chưa mua chữ ký số nên Windows cảnh báo; chỉ hiện lần đầu.</li>
+  <li>Phần mềm diệt virus chặn: thêm thư mục <code>NeyKey</code> vào danh sách cho phép.</li>
+</ol>
+<div class="box">Dữ liệu (thư viện từ khóa, số liệu kênh) nằm trong thư mục <code>data</code> cạnh file exe. Muốn sao lưu thì chép thư mục <code>data</code>.</div>
+
+<h2 id="profile">3. Tạo profile cho kênh</h2>
+<p>Mỗi kênh là 1 profile, có thư viện từ khóa và số liệu riêng.</p>
+<ol>
+  <li>Vào tab <b>Cài đặt</b> → mục <b>Profile mới</b>.</li>
+  <li>Nhập tên kênh, chọn <b>Ngôn ngữ</b> (kênh tiếng Việt: <code>vi</code>) và <b>Quốc gia</b> (<code>VN</code>).</li>
+  <li>Bấm <kbd>Tạo profile</kbd>. Đổi profile ở ô <b>Profile:</b> góc trên bên phải.</li>
+</ol>
+<p>Ngôn ngữ/quốc gia quyết định gợi ý từ khóa và Google Trends lấy theo thị trường nào, nên chọn đúng nơi khán giả của kênh.</p>
+
+<h2 id="key">4. YouTube API key <span class="tag">miễn phí, ~5 phút, không cần thẻ</span></h2>
+<p>Trong app: <b>Cài đặt → YouTube API key</b> có sẵn 3 nút mở đúng trang. Chi tiết từng bước:</p>
+<ol>
+  <li><b>Tạo project</b> (nút <kbd>1. Tạo project</kbd>): đăng nhập Google, đặt tên bất kỳ (vd <code>NeyKey</code>) → <kbd>Create</kbd>. Chờ vài giây cho project tạo xong.</li>
+  <li><b>Bật YouTube Data API v3</b> (nút <kbd>2. Bật YouTube Data API v3</kbd>): nhìn thanh trên cùng của Google Cloud, phải đang chọn đúng project vừa tạo → bấm <kbd>Enable</kbd>.</li>
+  <li><b>Tạo API key</b> (nút <kbd>3. Tạo API key</kbd>): <kbd>Create credentials</kbd> → <kbd>API key</kbd> → bấm copy.
+    <br>Nên khoá key lại cho an toàn: bấm <kbd>Edit API key</kbd> → <b>API restrictions</b> → <i>Restrict key</i> → chỉ chọn <b>YouTube Data API v3</b> → <kbd>Save</kbd>.</li>
+  <li>Quay lại NeyKey, dán key vào ô <b>Dán API key</b> → bấm <kbd>Lưu &amp; kiểm tra</kbd>. Thấy dòng <i>"Key: Alza…·quota còn khoảng…"</i> là xong.</li>
+</ol>
+<h3>Quota (hạn mức mỗi ngày)</h3>
+<table>
+  <tr><th>Việc</th><th>Tốn</th></tr>
+  <tr><td>Mỗi key</td><td>10.000 quota/ngày, tự reset khoảng <b>14–15h giờ Việt Nam</b></td></tr>
+  <tr><td>1 lần Khám phá</td><td>~2.000 (≈ 4–5 lần/ngày)</td></tr>
+  <tr><td>Đồng bộ kênh</td><td>~4</td></tr>
+  <tr><td>Tìm cho kênh</td><td>~400</td></tr>
+  <tr><td>Mọi thứ của Đăng nhập kênh (Analytics)</td><td>0 – không trừ vào 10.000 này</td></tr>
+</table>
+<div class="box warn">Mỗi người nên dùng key của riêng mình. Nhiều người chung 1 key thì chia chung 10.000 quota, hết rất nhanh.</div>
+
+<h2 id="login">5. Đăng nhập kênh</h2>
+<p>Cho NeyKey đọc số liệu kênh như YouTube Studio. NeyKey chỉ xin quyền <b>ĐỌC</b>, không đăng / sửa / xoá gì. Chỉ chủ kênh (hoặc người được cấp quyền quản lý kênh) làm được.</p>
+<ol>
+  <li>Chọn đúng <b>profile</b> của kênh ở góc trên bên phải.</li>
+  <li>Tab <b>Kênh</b>: dán link kênh (vd <code>youtube.com/@tenkenh</code>) vào ô trên cùng → bấm <kbd>Đồng bộ kênh</kbd>.</li>
+  <li>Bấm <kbd>Đăng nhập kênh</kbd>. Trình duyệt mở trang Google:
+    <ul>
+      <li>Chọn tài khoản Google. <b>Nếu kênh là kênh thương hiệu</b> (brand account), nó hiện thành <b>1 dòng riêng</b> với tên + ảnh kênh: bấm vào đúng dòng đó, không phải dòng Gmail.</li>
+      <li>Gặp <b>"Google chưa xác minh ứng dụng này"</b>: bình thường. Bấm <kbd>Nâng cao</kbd> → <kbd>Chuyển đến NeyKey</kbd> (hoặc <kbd>Tiếp tục</kbd>).</li>
+      <li>Để tích cả 2 quyền → <kbd>Tiếp tục</kbd> / <kbd>Cho phép</kbd>.</li>
+    </ul></li>
+  <li>Trang hiện <i>"NeyKey: đã đăng nhập kênh ✓"</i> → quay lại app. App báo <i>"Đã đăng nhập kênh '…' ✓"</i> và mở trang <b>Phân tích</b>.</li>
+</ol>
+<div class="box">Mặc định app dùng <b>client có sẵn của NeyKey</b>: không phải vào Google Cloud. Client chung này cho tối đa <b>100 tài khoản Google</b>. Muốn tách riêng hoặc client chung đã đầy: xem <a href="#own">phần 6</a>.</div>
+<p>Đăng nhập 1 lần là dùng lâu dài. Phiên chỉ mất khi: bạn bấm <kbd>Đăng xuất kênh</kbd>, gỡ quyền NeyKey ở <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, hoặc không mở app quá 6 tháng. Khi đó app báo và bạn bấm Đăng nhập kênh lại.</p>
+
+<h2 id="own">6. Tuỳ chọn: dùng OAuth client riêng</h2>
+<p>Không bắt buộc. Dùng khi muốn tách hẳn khỏi client chung của NeyKey, hoặc client chung đã đủ 100 người.</p>
+
+<h3>6a. Đã có sẵn OAuth client</h3>
+<p>Chỉ cần: <b>Cài đặt → Đăng nhập kênh</b> → chọn <kbd>OAuth client riêng của tôi</kbd> → dán <b>Client ID</b> + <b>Client secret</b> (hoặc <kbd>Chọn file JSON…</kbd>) → <kbd>Lưu &amp; kiểm tra</kbd>. App hỏi Google ngay xem client có đúng không.</p>
+<p>Client đó phải đủ 3 điều kiện:</p>
+<table>
+  <tr><th>Điều kiện</th><th>Thiếu thì</th></tr>
+  <tr><td>Loại <b>Desktop app</b> (xem cột <i>Type</i> ở Google Cloud → Clients)</td><td>Loại <i>Web application</i>: trang Google báo <code>redirect_uri_mismatch</code>. Tạo thêm 1 client Desktop app.</td></tr>
+  <tr><td>Project đã bật <b>YouTube Data API v3</b> và <b>YouTube Analytics API</b></td><td>Đăng nhập được nhưng không có số thời gian xem / giữ chân; app báo "Project chưa bật YouTube Analytics API".</td></tr>
+  <tr><td>Màn hình xin quyền <b>In production</b>, hoặc Gmail chủ kênh nằm trong <b>Test users</b></td><td>Google báo <code>403: access_denied</code>. Ở chế độ Testing thì 7 ngày phải đăng nhập lại.</td></tr>
+</table>
+
+<h3>6b. Tạo mới (~10 phút)</h3>
+<p>Trong app chọn <kbd>OAuth client riêng của tôi</kbd>: mỗi bước dưới có nút mở đúng trang.</p>
+<ol>
+  <li><b>Chọn / tạo project</b>: dùng luôn project chứa API key cũng được. Trước mỗi bước sau, nhìn thanh trên cùng: phải đúng project này.</li>
+  <li><b>Bật YouTube Data API v3</b>: <kbd>Enable</kbd> (đã bật lúc tạo API key thì nút ghi <i>Manage</i>: bỏ qua).</li>
+  <li><b>Bật YouTube Analytics API</b>: <kbd>Enable</kbd>.</li>
+  <li><b>Màn hình xin quyền</b>: <kbd>Get started</kbd> → <i>App name</i>: tên bất kỳ (vd NeyKey), <i>User support email</i>: Gmail của bạn → <kbd>Next</kbd> → <i>Audience</i>: <b>External</b> → <kbd>Next</kbd> → <i>Contact</i>: Gmail của bạn → tích đồng ý → <kbd>Create</kbd>.
+    <br><small>Không chọn <i>Internal</i>: Internal chỉ dành cho tài khoản công ty / trường (Google Workspace).</small></li>
+  <li><b>Ai được đăng nhập</b> (mục <i>Audience</i>): app mới tạo ở chế độ <b>Testing</b> → <kbd>Add users</kbd> → thêm Gmail sở hữu từng kênh → <kbd>Save</kbd>.
+    <br>Muốn khỏi đăng nhập lại mỗi 7 ngày: <i>Branding</i> → khai <b>Application home page</b>, <b>Privacy policy link</b>, thêm tên miền của 2 link đó vào <b>Authorized domains</b> → <kbd>Save</kbd> → quay lại <i>Audience</i> → <kbd>Publish app</kbd> → <kbd>Confirm</kbd>. (Cần 1 trang web công khai cho 2 link này, vd GitHub Pages miễn phí.)</li>
+  <li><b>Tạo OAuth client</b>: <i>Application type</i>: <b>Desktop app</b> (không chọn Web application) → <i>Name</i> tuỳ ý → <kbd>Create</kbd>. Ở hộp thoại hiện ra bấm <kbd>Download JSON</kbd> (hoặc copy Client ID + Client secret) <b>trước khi bấm OK</b>: đóng rồi là Google không hiện lại secret.</li>
+  <li><b>Nhập vào NeyKey</b>: <kbd>Chọn file JSON…</kbd> chọn file vừa tải, HOẶC dán 2 ô → <kbd>Lưu &amp; kiểm tra</kbd>. Thấy <i>"Client hợp lệ ✓"</i> là xong.</li>
+  <li><b>Chuyển kênh sang client mới</b>: kênh đang đăng nhập bằng client cũ vẫn chạy bình thường. Muốn chuyển hẳn: tab Kênh → <kbd>Đăng xuất kênh</kbd> → <kbd>Đăng nhập kênh</kbd>.</li>
+</ol>
+<p>Muốn quay về client chung: chọn <kbd>Client có sẵn của NeyKey</kbd> (giữ client riêng để dùng sau), hoặc bấm <kbd>Xoá client riêng</kbd>.</p>
+
+<h2 id="nhieu">7. Nhiều kênh / nhiều máy</h2>
+<h3>Nhiều kênh trên 1 máy</h3>
+<p>Mỗi kênh: tạo 1 profile (<a href="#profile">phần 3</a>) → chọn profile đó → tab Kênh: dán link + <kbd>Đồng bộ kênh</kbd> → <kbd>Đăng nhập kênh</kbd> và chọn <b>đúng kênh đó</b>. Chọn nhầm kênh: app báo tên kênh vừa chọn và tự thu hồi quyền, không lẫn số giữa các kênh.</p>
+<p>App tự đồng bộ mỗi ngày khi mở, cho <b>profile đang chọn</b>. Muốn số mới của kênh khác thì chuyển sang profile đó.</p>
+<h3>Chuyển sang máy khác</h3>
+<ol>
+  <li>Chép thư mục <code>NeyKey</code> sang máy mới (kèm thư mục <code>data</code> nếu muốn mang theo thư viện từ khóa và lịch sử).</li>
+  <li><b>Không chép</b> file <code>config.local.json</code>: nó được mã hoá theo tài khoản Windows của máy cũ, sang máy khác không mở được.</li>
+  <li>Trên máy mới: nhập lại API key (<a href="#key">phần 4</a>) và Đăng nhập kênh lại cho từng kênh (<a href="#login">phần 5</a>).</li>
+</ol>
+
+<h2 id="capnhat">8. Tự cập nhật &amp; bản mới</h2>
+<h3>Cập nhật số liệu</h3>
+<p><b>Cài đặt → Cập nhật</b>:</p>
+<ul>
+  <li><b>Khi mở app</b> (nên chọn): mỗi lần mở, app tự cập nhật các từ khóa đang theo dõi và đồng bộ kênh 1 lần/ngày.</li>
+  <li><b>Chỉ bấm Refresh tay</b>: chỉ cập nhật khi bạn bấm <kbd>Refresh watchlist</kbd> ở tab Theo dõi / <kbd>Đồng bộ kênh</kbd> ở tab Kênh.</li>
+  <li>Tích <b>"Tự cập nhật mỗi ngày lúc 9h, kể cả khi không mở app"</b> (nên bật): Windows tự chạy NeyKey ở chế độ nền mỗi sáng cho <b>mọi profile</b>. Máy tắt lúc 9h thì chạy ngay khi bật máy. Có cảnh báo mới (từ khóa bắt đầu lên, vào đỉnh, bắt đầu tụt…) thì hiện 1 thông báo nhỏ góc phải dưới, bấm <kbd>Mở NeyKey</kbd> để xem. Không cần quyền admin; bỏ tích là tắt.</li>
+</ul>
+<div class="box">Chuyển thư mục NeyKey sang chỗ khác: mở app 1 lần ở chỗ mới, app tự sửa lại đường dẫn của lịch chạy nền.</div>
+<h3>Bản mới của app</h3>
+<ul>
+  <li>Mỗi ngày khi mở, app tự hỏi GitHub xem có bản mới không (không gửi dữ liệu gì của bạn). Có bản mới: hiện nút xanh <kbd>Có bản mới v… — tải về</kbd> ở thanh trên cùng. Bấm tay: <b>Cài đặt → Kiểm tra bản mới</b>.</li>
+  <li><b>Cách cập nhật:</b> tắt NeyKey → tải file <code>NeyKey-x.y.z.zip</code> → giải nén <b>đè lên thư mục NeyKey cũ</b> (chọn Replace). Thư mục <code>data</code> và file <code>config.local.json</code> không có trong file zip nên thư viện, key và phiên đăng nhập kênh được giữ nguyên.</li>
+  <li>Khi Google đổi cách trả dữ liệu (Trends, gợi ý từ khóa), app báo lỗi và dùng tạm số đã lưu; bản mới sẽ sửa. Gặp lỗi lạ kéo dài vài ngày thì kiểm tra bản mới trước.</li>
+</ul>
+
+<h2 id="dung">9. Bắt đầu dùng</h2>
+<table>
+  <tr><th>Tab</th><th>Làm gì</th></tr>
+  <tr><td><b>Khám phá</b></td><td>Gõ 1 từ gốc (vd <code>cô đơn</code>) → <kbd>Khám phá</kbd>. Điểm ≥ 60 là đáng làm. <kbd>Copy tag</kbd> để dán tag video, <kbd>Export CSV</kbd> để mở bằng Excel.
+    <br>Cột <b>Dự báo 30 ngày</b> ghi <i>Chưa chắc</i> khi đường Trends quá nhiễu: kiểm chứng trên số thật cho thấy lúc đó đoán không hơn đoán bừa, nên app không đoán. Độ chính xác thật xem ở <b>Cài đặt → Độ chính xác dự báo</b>.</td></tr>
+  <tr><td><b>Kênh</b></td><td><i>Video</i>: video nào trúng (xanh) / yếu (xám). <i>Phân tích</i>: giữ chân, nguồn lượt xem, dòng ⚠ nếu người xem bỏ sớm. <i>Chủ đề &amp; định dạng</i>: chủ đề hợp kênh nhất + "Nên làm tiếp"; bấm đúp chủ đề để tìm từ khóa. <i>Dành cho kênh</i>: video người khác đang nổ trong chủ đề của bạn. <i>Tiến trình</i>: sub / view theo ngày.</td></tr>
+  <tr><td><b>Bộ từ khóa</b></td><td>Thư viện mọi từ đã khám phá. Giữ <kbd>Ctrl</kbd> để chọn nhiều. <kbd>Thêm vào Theo dõi</kbd>. Đăng video xong: <kbd>Đánh dấu đã làm video…</kbd> + dán video_id để app theo dõi hiệu quả thật.</td></tr>
+  <tr><td><b>Theo dõi</b></td><td>Từ khóa đang canh: cập nhật mỗi ngày, <b>Cảnh báo</b> khi từ lên mạnh hoặc bắt đầu tụt.</td></tr>
+</table>
+<div class="box good"><b>Quy trình mỗi tuần:</b> mở app → Kênh/Phân tích (có ⚠ không?) → Chủ đề &amp; định dạng ("Nên làm tiếp") → bấm đúp chủ đề → Khám phá, chọn từ ≥ 60 điểm đang Tăng → làm video → Đánh dấu đã làm video → thêm từ hay vào Theo dõi.</div>
+
+<h2 id="loi">10. Lỗi thường gặp</h2>
+<table>
+  <tr><th>Thấy gì</th><th>Làm gì</th></tr>
+  <tr><td>"Windows protected your PC"</td><td><kbd>More info</kbd> → <kbd>Run anyway</kbd>.</td></tr>
+  <tr><td>"YouTube API báo hết quota hôm nay"</td><td>Chờ khoảng 14–15h giờ VN hôm sau. Trong lúc chờ vẫn dùng được Trends, thư viện, số Analytics.</td></tr>
+  <tr><td>Key báo không hợp lệ</td><td>Copy lại đủ key; kiểm tra project đã bật YouTube Data API v3; nếu đã khoá key thì phải chọn đúng YouTube Data API v3.</td></tr>
+  <tr><td>Google: <b>"Đã chặn quyền truy cập… Lỗi 403: access_denied"</b></td><td>Chỉ gặp khi dùng client riêng ở chế độ Testing: thêm Gmail chủ kênh vào <i>Test users</i> (<a href="#own">6b bước 5</a>), đợi vài phút rồi thử lại.</td></tr>
+  <tr><td>"Bạn vừa chọn kênh '…', không phải kênh của profile này"</td><td>Chọn nhầm kênh / tài khoản. Bấm Đăng nhập kênh lại, chọn dòng có tên kênh đúng (kênh thương hiệu là 1 dòng riêng).</td></tr>
+  <tr><td>Nút <kbd>Đăng nhập kênh</kbd> bị mờ, không bấm được</td><td>App đang chờ bạn bấm Cho phép trên trình duyệt (tối đa 5 phút). Nếu đã tắt trang Google: đợi hết 5 phút hoặc tắt mở lại app.</td></tr>
+  <tr><td>"Project chưa bật YouTube Analytics API"</td><td>Client riêng: bật YouTube Analytics API trong project của client (<a href="#own">6b bước 3</a>), rồi Đồng bộ kênh.</td></tr>
+  <tr><td>Trang Google báo <code>redirect_uri_mismatch</code></td><td>Client riêng là loại Web application. Tạo client loại <b>Desktop app</b>.</td></tr>
+  <tr><td>"Phiên đăng nhập kênh đã hết hạn hoặc bị thu hồi"</td><td>Bấm Đăng nhập kênh lại. Hay bị mỗi 7 ngày: client riêng đang ở Testing → Publish app (<a href="#own">6b bước 5</a>).</td></tr>
+  <tr><td>"Google không trả refresh token"</td><td>Vào <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> gỡ NeyKey, rồi Đăng nhập kênh lại.</td></tr>
+  <tr><td>"Google không nhận Client ID / secret này"</td><td>Copy lại đủ (secret bắt đầu bằng <code>GOCSPX-</code>), đúng project, client loại Desktop app.</td></tr>
+  <tr><td>Số Analytics thiếu 1–2 ngày gần nhất</td><td>Bình thường: YouTube Analytics trễ 1–2 ngày (đôi khi 3).</td></tr>
+  <tr><td>"Google Trends trả dữ liệu lạ, có thể Google vừa đổi cách trả"</td><td>App vẫn chạy bằng số Trends đã lưu (≤ 7 ngày). Kéo dài vài ngày: <b>Cài đặt → Kiểm tra bản mới</b>.</td></tr>
+  <tr><td>"Google Trends đang giới hạn tốc độ (429)"</td><td>Google tạm chặn vì tra nhiều. App tự nghỉ 10 phút và dùng số đã lưu; để lát nữa Khám phá tiếp.</td></tr>
+  <tr><td>"Không đủ dữ liệu"</td><td>Từ khóa quá ít người tìm hoặc kênh quá ít video để so. App không bịa số.</td></tr>
+</table>
+
+<h2 id="rieng">11. Quyền riêng tư &amp; bảo mật</h2>
+<ul>
+  <li>NeyKey chỉ xin quyền <b>đọc</b>: <code>youtube.readonly</code> (biết kênh nào đang đăng nhập) và <code>yt-analytics.readonly</code> (số liệu kênh). Không đăng, sửa, xoá gì.</li>
+  <li>API key, client riêng và phiên đăng nhập được <b>mã hoá theo tài khoản Windows</b> (DPAPI) trong <code>config.local.json</code>; không ghi log, không gửi đi đâu.</li>
+  <li>Số liệu nằm trên máy bạn (thư mục <code>data</code>). Không có máy chủ NeyKey, không quảng cáo, không bán dữ liệu.</li>
+  <li>Thu hồi quyền bất cứ lúc nào: <kbd>Đăng xuất kênh</kbd> trong app, hoặc <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+  <li>CTR và lượt hiển thị thumbnail: API của YouTube không cung cấp trực tiếp nên NeyKey chưa có.</li>
+</ul>
+
+</main>
+</body>
+</html>
