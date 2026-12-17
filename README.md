@@ -1,24 +1,87 @@
-# NeyKey — App PC tìm bộ từ khóa hot kiểu VidIQ + Google Trends
+# NeyKey
 
-**Tên:** NeyKey | **Nền tảng:** Windows PC | **Stack:** Python + CustomTkinter + SQLite | **Quy mô:** 50% VidIQ, chỉ lõi, không AI.
+Ứng dụng Windows tìm bộ từ khóa YouTube đang lên, chấm điểm cơ hội cho kênh nhỏ và theo dõi từ khóa theo thời gian.
 
-## Bắt đầu ở đây (Claude đọc theo thứ tự)
-1. `SCOPE_NEYKEY_V1.md` — scope khóa v1.0
-2. `RESEARCH_SOURCES_SCORING.md` — nguồn + thang điểm + dự báo (Đệ đã nghiên cứu)
-3. `TREE.md` — cây thư mục
-4. `PROMPT_CLAUDE_NEYKEY_V1.md` — prompt giao Claude, có 3 subagent tiết kiệm hạn mức
+*A Windows desktop app that finds rising YouTube keywords, scores the opportunity for small channels, and tracks keywords over time.*
 
-## Chạy thử
-```
+**Phiên bản:** v1.1.0 · **Nền tảng:** Windows 10/11 · **Stack:** Python + CustomTkinter + SQLite · Chạy hoàn toàn trên máy của bạn, không có máy chủ NeyKey.
+
+## NeyKey làm gì
+
+Nhập một từ khóa gốc (seed), NeyKey sẽ:
+
+1. **Nở bộ từ khóa** từ YouTube Autocomplete (a–z + từ hỏi), Google Autocomplete và Google Trends related/rising.
+2. **Chấm điểm NeyKey 0–100** = Demand 40 + Momentum 30 + Dễ chen 20 + Độ mới 10, hiện rõ từng thành phần, nguồn và ngày lấy số. Ngưỡng tham khảo cho kênh nhỏ: **≥60 mới đáng làm**.
+3. **Tìm content gap** — từ có nhu cầu thật nhưng video top ít hoặc yếu, nơi kênh nhỏ chen vào được.
+4. **Dự báo 30 ngày** kèm khoảng và độ tin cậy (Cao / Trung bình / Thấp). NeyKey không hứa số view.
+5. **Tách theo kênh/niche:** mỗi hồ sơ có ngôn ngữ, quốc gia, seed và thư viện riêng, không lẫn dữ liệu giữa các kênh.
+6. **Theo dõi lâu dài:** lưu snapshot mỗi ngày, watchlist cập nhật khi mở app (hoặc chạy nền bằng Windows Task Scheduler nếu bạn bật), báo khi từ đổi giai đoạn hoặc có đối thủ mới vào top 10.
+7. **Kiểm chứng dự báo:** đánh dấu từ đã làm video, sau 7/30 ngày app đối chiếu kết quả thật với dự báo lúc đầu.
+8. **Xem số liệu kênh của chính bạn** (tùy chọn, đăng nhập YouTube Analytics chỉ-đọc) và **export CSV / copy tags** (giới hạn 500 ký tự của YouTube).
+
+NeyKey tập trung vào phần lõi tìm từ khóa. App không viết tiêu đề, mô tả, kịch bản hay thumbnail bằng AI, không đăng video và không quản lý kênh.
+
+## Luật chính xác
+
+- YouTube không công bố lượt tìm kiếm, nên NeyKey **không hiện số lượt tìm/tháng giả**. Google Trends chỉ là thang tương đối 0–100.
+- Từ quá ít dữ liệu sẽ hiện **“Không đủ dữ liệu”**, không bịa điểm.
+- Mất mạng, hết quota hoặc Google Trends giới hạn (429) đều được báo rõ kèm thời gian thử lại, không hiện điểm 0 giả.
+
+## Cài và chạy từ mã nguồn
+
+Yêu cầu: Windows, Python 3.11+.
+
+```bat
+git clone https://github.com/neyuky/neykey.git
+cd neykey
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
 
-## Vai trò
-- Đệ: chỉ nghiên cứu, hướng dẫn từng bước.
-- Claude: vừa nghiên cứu vừa làm app, chỉ dùng 3 subagent trong PROMPT (Researcher → Builder → Tester), làm nối tiếp, không thừa thãi để tiết kiệm hạn mức.
+Lần đầu mở app, màn hình chào sẽ hướng dẫn bạn lấy **YouTube Data API key** của riêng bạn (miễn phí, 10.000 quota/ngày) và nhập vào app. Key được mã hoá bằng Windows DPAPI và chỉ lưu trên máy của bạn. App hiện quota còn lại để bạn canh mức dùng: mỗi lượt `search.list` tốn 100 quota.
 
-## Luật quan trọng nhất
-Không bịa số lượt tìm/tháng. Trends chỉ là 0–100 tương đối. Từ ít dữ liệu → “Không đủ dữ liệu”.
+Đóng gói thành file `.exe`:
+
+```bat
+python scripts\build_exe.py
+```
+
+## Quyền riêng tư
+
+- Mọi dữ liệu, API key và phiên đăng nhập chỉ lưu trên máy của bạn. Không có máy chủ NeyKey, không quảng cáo, không bán dữ liệu.
+- Nếu bạn đăng nhập kênh, NeyKey chỉ xin quyền **đọc**: `youtube.readonly` và `yt-analytics.readonly`. App không đăng, sửa hay xoá bất cứ thứ gì trên kênh.
+- Chính sách quyền riêng tư và điều khoản: https://neyuky.github.io/neykey/
+
+## Cấu trúc dự án
+
+```text
+app/
+  providers/   Autocomplete, Google Trends, YouTube Data API, YouTube Analytics, cập nhật
+  scoring/     Điểm NeyKey, xu hướng, dự báo 30 ngày
+  tracking/    Snapshot theo ngày, vòng đời từ khóa, kiểm chứng, số liệu kênh
+  ui/          Giao diện CustomTkinter
+  utils/       Mã hoá DPAPI, lỗi dùng chung
+tests/         Test tự động (pytest)
+docs/          Hướng dẫn, báo cáo QC, nghiên cứu nguồn, schema dữ liệu
+```
+
+Chạy test:
+
+```bat
+python -m pytest -q tests
+```
+
+Lưu ý: một số test OAuth/DPAPI chỉ chạy trên Windows.
+
+## Tài liệu thêm
+
+- `docs/HuongDan.html` — hướng dẫn sử dụng
+- `SCOPE_NEYKEY_V1.md` — phạm vi bản v1.0
+- `RESEARCH_SOURCES_SCORING.md` — nguồn dữ liệu và thang điểm
+- `docs/QC_REPORT.md` — báo cáo kiểm thử độc lập
+
+## Tác giả
+
+Neyuky — Developer · Designer · Editor · https://github.com/neyuky
