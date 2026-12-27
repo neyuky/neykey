@@ -27,24 +27,34 @@ class Welcome(ctk.CTkFrame):
                                       command=lambda v: self.app.set_lang(v.lower()))
         lang.set(i18n.LANG.upper()); lang.pack()
 
-        self.box = theme.card(self, width=640)
-        self.box.place(relx=0.5, rely=0.47, anchor="center")
-        head = ctk.CTkFrame(self.box, fg_color="transparent")
-        head.pack(fill="x", padx=36, pady=(30, 0))
+        self.box = theme.card(self)
+        self.box.place(relx=0.5, rely=0.5, anchor="center")
+        rail = ctk.CTkFrame(self.box, fg_color=theme.SEL, corner_radius=12, width=262, height=430)
+        rail.pack(side="left", padx=8, pady=8)
+        rail.pack_propagate(False)
+        brand = ctk.CTkFrame(rail, fg_color="transparent")
+        brand.pack(fill="x", padx=24, pady=(30, 12))
         self._logo = theme.logo(48)
-        tk.Label(head, image=self._logo, bg=theme.SURF, bd=0).pack(side="left")   # PhotoImage: dùng tk.Label như sidebar, CTkLabel cảnh báo mỗi lần
-        names = ctk.CTkFrame(head, fg_color="transparent"); names.pack(side="left", padx=14)
-        ctk.CTkLabel(names, text=_("Chào mừng đến NeyKey"), font=(theme.FONT_SEMI, 22), text_color=theme.TEXT, anchor="w", height=30).pack(anchor="w")
-        ctk.CTkLabel(names, text=_("Tìm từ khóa YouTube đang lên. 3 bước, khoảng 2 phút."), text_color=theme.MUTED, anchor="w").pack(anchor="w")
-        self.dots = ctk.CTkFrame(self.box, fg_color="transparent")
-        self.dots.pack(fill="x", padx=36, pady=(22, 0))
+        tk.Label(brand, image=self._logo, bg=theme.SEL, bd=0).pack(side="left")
+        ctk.CTkLabel(brand, text="NeyKey", font=("Segoe UI Black", 26, "italic"), text_color=theme.TEXT).pack(side="left", padx=12)
+        ctk.CTkLabel(rail, text=_("Tìm từ khóa YouTube đang lên"), font=(theme.FONT, 13),
+                     text_color=theme.MUTED).pack(anchor="w", padx=24)
+        self.dots = ctk.CTkFrame(rail, fg_color="transparent")
+        self.dots.pack(fill="x", padx=16, pady=(26, 0))
         self.steps = []
-        for i, t in enumerate((_("Kênh của bạn"), _("API key"), _("Thử ngay"))):
-            d = ctk.CTkLabel(self.dots, text=f"{i + 1}  {t}", height=28, corner_radius=14, font=(theme.FONT_SEMI, 12), fg_color=theme.SURF2, text_color=theme.MUTED)
-            d.pack(side="left", padx=(0, 8), ipadx=10)
-            self.steps.append(d)
-        self.body = ctk.CTkFrame(self.box, fg_color="transparent", width=568, height=250)
-        self.body.pack(padx=36, pady=(18, 30))
+        self.step_names = (_("Kênh của bạn"), _("API key"), _("Thử ngay"))
+        for title in self.step_names:
+            step_label = ctk.CTkLabel(self.dots, text=title, height=38, corner_radius=9,
+                                anchor="w", font=(theme.FONT_SEMI, 14))
+            step_label.pack(fill="x", pady=3)
+            self.steps.append(step_label)
+        theme.discover_art(rail, theme.SEL, small=True).pack(side="bottom", expand=True, pady=(10, 20))
+        content = ctk.CTkFrame(self.box, fg_color="transparent")
+        content.pack(side="left", padx=(26, 34))
+        self.progress = ctk.CTkLabel(content, text="", font=(theme.FONT_SEMI, 13), text_color=theme.ACCENT)
+        self.progress.pack(anchor="w", pady=(0, 10))
+        self.body = ctk.CTkFrame(content, fg_color="transparent", width=568, height=300)
+        self.body.pack()
         self.body.pack_propagate(False)
         self.page = None
         self.go(step or (1 if not prm.list_all(app.con) else 3))
@@ -52,9 +62,12 @@ class Welcome(ctk.CTkFrame):
     # ---------- khung chung ----------
     def go(self, n):
         self.n = n
-        for i, d in enumerate(self.steps):
-            d.configure(fg_color=theme.PRIMARY if i + 1 == n else theme.GOOD_BG if i + 1 < n else theme.SURF2,
-                        text_color=theme.ON_PRIMARY if i + 1 == n else theme.GOOD if i + 1 < n else theme.MUTED)
+        self.progress.configure(text=_("Bước {n} / 3", n=n))
+        for i, step in enumerate(self.steps, start=1):
+            marker = "✓" if i < n else f"{i:02}"
+            title = self.step_names[i - 1]
+            step.configure(text=f"    {marker}     {title}", fg_color=theme.SURF if i == n else "transparent",
+                           text_color=theme.ACCENT if i == n else theme.MUTED)
         if self.page:
             self.page.destroy()
         self.page = ctk.CTkFrame(self.body, fg_color="transparent")
@@ -63,8 +76,8 @@ class Welcome(ctk.CTkFrame):
         (self._step1, self._step2, self._step3)[n - 1](self.page)
 
     def _title(self, p, title, note):
-        ctk.CTkLabel(p, text=title, font=(theme.FONT_SEMI, 16), text_color=theme.TEXT, anchor="w").pack(fill="x")
-        ctk.CTkLabel(p, text=note, text_color=theme.MUTED, anchor="w", justify="left", wraplength=560).pack(fill="x", pady=(2, 14))
+        ctk.CTkLabel(p, text=title, font=(theme.FONT_SEMI, 22), text_color=theme.TEXT, anchor="w").pack(fill="x")
+        ctk.CTkLabel(p, text=note, text_color=theme.MUTED, anchor="w", justify="left", wraplength=560).pack(fill="x", pady=(8, 20))
 
     def _msg(self, p):
         m = ctk.CTkLabel(p, text="", text_color=theme.BAD, anchor="w", justify="left", wraplength=560)
@@ -84,7 +97,7 @@ class Welcome(ctk.CTkFrame):
         self.country = ctk.CTkComboBox(row, values=COUNTRIES, width=90); self.country.pack(side="left")
         self.lang.set("vi" if i18n.LANG == "vi" else "en"); self.country.set("VN" if i18n.LANG == "vi" else "US")
         self.msg = self._msg(p)
-        theme.btn(p, _("Tiếp tục"), self._create, height=40, width=150).pack(side="bottom", anchor="e")
+        theme.btn(p, _("Tiếp tục"), self._create, height=44, width=158).pack(side="bottom", anchor="e")
         self.name.after(50, self.name.focus_set)
 
     def _create(self):
@@ -143,7 +156,7 @@ class Welcome(ctk.CTkFrame):
         chips = ctk.CTkFrame(p, fg_color="transparent"); chips.pack(anchor="w", pady=(12, 0))
         lang = getattr(self.app.profile, "language", "vi")
         for w in (("cô đơn", "chữa lành", "nấu ăn ngon") if lang == "vi" else ("lofi music", "home workout", "easy recipes")):
-            theme.btn(chips, w, lambda w=w: self._discover(w), kind="ghost", height=32, corner_radius=16).pack(side="left", padx=(0, 8))
+            theme.btn(chips, w, lambda w=w: self._discover(w), kind="ghost", height=34, corner_radius=9).pack(side="left", padx=(0, 8))
         theme.btn(p, _("Vào app, để sau"), lambda: self._discover(""), kind="quiet", height=40).pack(side="bottom", anchor="e")
         self.seed.after(50, self.seed.focus_set)
 

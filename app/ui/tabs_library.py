@@ -11,15 +11,20 @@ class LibraryTab(ctk.CTkFrame):
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
         self.app = app
-        bar = ctk.CTkFrame(self, fg_color="transparent")
+        self.empty = theme.card(self)
+        theme.h2(self.empty, _("Thư viện từ khóa đang trống")).pack(anchor="w", padx=26, pady=(24, 6))
+        ctk.CTkLabel(self.empty, text=_("Các từ khóa bạn tìm trong Khám phá sẽ được lưu tại đây theo từng hồ sơ."),
+                     text_color=theme.MUTED).pack(anchor="w", padx=26)
+        theme.btn(self.empty, _("Khám phá"), lambda: app.tabs.set(_("Khám phá"))).pack(anchor="w", padx=26, pady=(16, 24))
+        self.actions = bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(fill="x", pady=(4, 10))
-        self.btn = theme.btn(bar, _("Phân tích (chọn / 20 từ chưa phân tích)"), self.analyze, height=40)
+        self.btn = theme.btn(bar, _("Phân tích"), self.analyze, height=40)
         self.btn.pack(side="left", padx=(0, 6))
         theme.btn(bar, _("Thêm vào Theo dõi"), lambda: self.watch(True), kind="ghost", height=40).pack(side="left", padx=(0, 6))
         theme.btn(bar, _("Bỏ theo dõi"), lambda: self.watch(False), kind="ghost", height=40).pack(side="left", padx=(0, 6))
         theme.btn(bar, _("Đánh dấu đã làm video…"), self.mark, kind="ghost", height=40).pack(side="left", padx=(0, 6))
         self.rows = {}
-        body = ctk.CTkFrame(self, fg_color="transparent")
+        self.body = body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True)
         self.panel = ChartPanel(body, app, _("Chưa có từ nào. Vào tab Khám phá để tìm bộ từ khóa."))
         self.panel.pack(side="right", fill="y", padx=(10, 0))
@@ -29,12 +34,22 @@ class LibraryTab(ctk.CTkFrame):
         self.view.cards.empty_icon = "library"
         self.view.switch(bar).pack(side="right", padx=4)
         self.tree = self.view.tree
-        ctk.CTkLabel(self, text=_("Bấm 1 thẻ để xem biểu đồ; giữ Ctrl rồi bấm để chọn nhiều từ (Phân tích / Theo dõi)."),
-                     text_color=theme.MUTED, font=(theme.FONT, 11), anchor="w").pack(fill="x", pady=(6, 0))
+        self.note = ctk.CTkLabel(self, text=_("Giữ Ctrl để chọn nhiều từ. Nếu chưa chọn, Phân tích sẽ lấy tối đa 20 từ chưa chấm điểm."),
+                                 text_color=theme.MUTED, font=(theme.FONT, 12), anchor="w")
+        self.note.pack(fill="x", pady=(6, 0))
 
     def refresh(self):
         p = self.app.profile
         rows = snm.latest_by_profile(self.app.con, p.id) if p else []
+        if rows:
+            self.empty.pack_forget()
+            self.actions.pack(fill="x", pady=(4, 10))
+            self.body.pack(fill="both", expand=True)
+            self.note.pack(fill="x", pady=(6, 0))
+        else:
+            for widget in (self.actions, self.body, self.note):
+                widget.pack_forget()
+            self.empty.pack(fill="x", pady=12)
         self.rows.clear()
         self.rows.update((str(r["kid"]), r) for r in rows)
         self.view.fill([(str(r["kid"]), r, r["text"]) for r in rows], str(rows[0]["kid"]) if rows and rows[0]["date"] else None)

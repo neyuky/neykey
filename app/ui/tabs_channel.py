@@ -67,7 +67,7 @@ class ChannelTab(ctk.CTkFrame):
         self.link = ctk.CTkEntry(search, width=160, height=40, font=(theme.FONT, 14), placeholder_text=_("Link kênh, vd youtube.com/@chuamuonfilms"))
         self.link.pack(side="left", fill="x", expand=True)
         self.link.bind("<Return>", lambda e: self.sync())
-        tiles = ctk.CTkFrame(self, fg_color="transparent")
+        self.summary = tiles = ctk.CTkFrame(self, fg_color="transparent")
         tiles.pack(fill="x")
         self.tiles = {}
         for i, k in enumerate(("Người đăng ký", "Lượt xem", "Video", "View thường lệ / video")):
@@ -90,12 +90,21 @@ class ChannelTab(ctk.CTkFrame):
         self.pages = {}
 
         p = self.pages["Video"] = ctk.CTkFrame(body, fg_color="transparent")
-        box, self.vtree = _table(p, ("Tiêu đề", "Loại", "Đăng", "Thời lượng", "Lượt xem", "So thường lệ", "+7 ngày", "Xem TB", "% xem", "+Sub", "Like", "Bình luận"),
+        self.video_area = ctk.CTkFrame(p, fg_color="transparent")
+        box, self.vtree = _table(self.video_area, ("Tiêu đề", "Loại", "Đăng", "Thời lượng", "Lượt xem", "So thường lệ", "+7 ngày", "Xem TB", "% xem", "+Sub", "Like", "Bình luận"),
                                  (420, 70, 95, 60, 90, 130, 80, 80, 70, 60, 55, 90))
         box.pack(fill="both", expand=True)
         self.vtree.bind("<Double-1>", lambda e: self._open(self.vtree, "https://youtu.be/{}"))
-        theme.autowrap(ctk.CTkLabel(p, text=_("So thường lệ = view ÷ trung vị view các video cùng loại của kênh (Shorts so với Shorts, video dài so với video dài; video ≥ 3 ngày). Xanh ≥ 1,5×, xám < 0,8×. Loại có '?' là đoán theo độ dài (đăng nhập kênh để YouTube phân loại). Bấm đúp để mở video."),
+        theme.autowrap(ctk.CTkLabel(self.video_area, text=_("So thường lệ = view ÷ trung vị view các video cùng loại của kênh (Shorts so với Shorts, video dài so với video dài; video ≥ 3 ngày). Xanh ≥ 1,5×, xám < 0,8×. Loại có '?' là đoán theo độ dài (đăng nhập kênh để YouTube phân loại). Bấm đúp để mở video."),
                      text_color=theme.MUTED, font=(theme.FONT, 11), anchor="w", justify="left")).pack(fill="x", pady=(4, 0))
+
+        self.connect_panel = theme.card(p)
+        instructions = ctk.CTkFrame(self.connect_panel, fg_color="transparent")
+        instructions.pack(anchor="w", padx=30, pady=30)
+        theme.h2(instructions, _("Kết nối kênh YouTube")).pack(anchor="w")
+        ctk.CTkLabel(instructions, text=_("Dán đường dẫn kênh vào ô phía trên rồi chọn Đồng bộ kênh.\nDùng API key để xem số liệu công khai. Đăng nhập để xem thêm thời gian xem và nguồn truy cập."),
+                     text_color=theme.MUTED, justify="left", anchor="w", wraplength=680).pack(anchor="w", pady=(10, 18))
+        theme.btn(instructions, _("Cài đặt API key"), self._open_key, kind="ghost").pack(anchor="w")
 
         p = self.pages["Phân tích"] = ctk.CTkFrame(body, fg_color="transparent")
         self.an_note = ctk.CTkLabel(p, text="", anchor="w", justify="left", wraplength=1200, text_color=theme.MUTED, font=(theme.FONT, 12))
@@ -182,6 +191,10 @@ class ChannelTab(ctk.CTkFrame):
         self.seg.set(_(VIEWS[0]))
         self._show_page(_(VIEWS[0]))
 
+    def _open_key(self):
+        self.app.tabs.set(_("Cài đặt"))
+        self.app.views["Cài đặt"].show_section(_("API key"))
+
     def _show_page(self, v):
         for k, f in self.pages.items():
             f.pack_forget()
@@ -196,9 +209,18 @@ class ChannelTab(ctk.CTkFrame):
         p, con = self.app.profile, self.app.con
         if not p:
             return
-        self.link.delete(0, "end")
+        if self.link.get():
+            self.link.delete(0, "end")
         hist = channel.history(con, p.id)
         self.title = hist[-1]["title"] if hist else ""
+        if hist or p.channel_id:
+            self.connect_panel.pack_forget()
+            self.summary.pack(fill="x", before=self.seg)
+            self.video_area.pack(fill="both", expand=True)
+        else:
+            self.summary.pack_forget()
+            self.video_area.pack_forget()
+            self.connect_panel.pack(fill="x", pady=12)
         if p.channel_id:
             self.link.insert(0, self.title or p.channel_id)
         vids, meds = channel.videos(con, p.id)
@@ -365,6 +387,7 @@ class ChannelTab(ctk.CTkFrame):
             return self.refresh()
         if not youtube_analytics.client():
             self.app.tabs.set(_("Cài đặt"))
+            self.app.views["Cài đặt"].show_section(_("Đăng nhập kênh"))
             return self.app.say(_("Đang chọn 'OAuth client riêng' mà chưa nhập client. Vào Cài đặt → Đăng nhập kênh: nhập client, hoặc chọn 'Client có sẵn của NeyKey'."))
         self.login_btn.configure(state="disabled")
         self.app.say(_("Đã mở trình duyệt: chọn tài khoản + đúng kênh rồi bấm Cho phép (chờ tối đa 5 phút)…"))

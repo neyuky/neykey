@@ -39,13 +39,17 @@ class SettingsTab(ctk.CTkFrame):
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
         self.app = app
-        outer = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        self.sections = {}
+        self.groups = [_("Giao diện"), _("API key"), _("Đăng nhập kênh"), _("Cập nhật"), _("Dự báo")]
+        self.navigation = theme.TabBar(self, self.groups, self.show_section)
+        self.navigation.pack(fill="x", pady=(0, 16))
+        self.outer = outer = ctk.CTkScrollableFrame(self, fg_color="transparent")
         outer.pack(fill="both", expand=True)
 
-        def sec(title, note=None):
+        def sec(group, title, note=None):
             """Mỗi mục cài đặt là 1 thẻ: tiêu đề + mô tả mờ + nội dung."""
             c = theme.card(outer)
-            c.pack(fill="x", padx=(0, 10), pady=(0, 12))
+            self.sections.setdefault(self.groups[group], []).append(c)
             inner = ctk.CTkFrame(c, fg_color="transparent")
             inner.pack(fill="x", padx=20, pady=(14, 16))
             theme.h2(inner, title).pack(anchor="w")
@@ -53,7 +57,7 @@ class SettingsTab(ctk.CTkFrame):
                 ctk.CTkLabel(inner, text=note, text_color=theme.MUTED, wraplength=760, justify="left", anchor="w").pack(anchor="w", pady=(2, 0))
             return inner
 
-        body = sec(_("Giao diện"))
+        body = sec(0, _("Giao diện"))
         row = ctk.CTkFrame(body, fg_color="transparent"); row.pack(anchor="w", pady=(8, 0))
         ctk.CTkLabel(row, text=_("Ngôn ngữ giao diện")).pack(side="left", padx=(0, 8))
         self.ui_lang = ctk.CTkOptionMenu(row, values=list(UI_LANGS), command=self.set_ui_lang, width=140)
@@ -67,7 +71,7 @@ class SettingsTab(ctk.CTkFrame):
         self.ui_mode.set(next(k for k, v in modes.items() if v == theme.MODE))
         self.ui_mode.pack(side="left")
 
-        body = sec(_("Profile mới"), _("Mỗi kênh YouTube của bạn là 1 profile: từ khóa, theo dõi, số kênh tách riêng."))
+        body = sec(0, _("Profile mới"), _("Mỗi kênh YouTube của bạn là 1 profile: từ khóa, theo dõi, số kênh tách riêng."))
         row = ctk.CTkFrame(body, fg_color="transparent"); row.pack(anchor="w", pady=(8, 0))
         self.name = ctk.CTkEntry(row, width=200, placeholder_text=_("Tên kênh, vd Chưa Muộn")); self.name.pack(side="left", padx=4)
         ctk.CTkLabel(row, text=_("Ngôn ngữ")).pack(side="left", padx=(8, 2))
@@ -78,7 +82,7 @@ class SettingsTab(ctk.CTkFrame):
             self.lang.set("en"); self.country.set("US")
         ctk.CTkButton(row, text=_("Tạo kênh"), command=self.create, width=110).pack(side="left", padx=8)
 
-        body = sec(_("YouTube API key (miễn phí)"),
+        body = sec(1, _("YouTube API key (miễn phí)"),
                    _("Không có key app vẫn chạy (gợi ý + Trends), nhưng thiếu điểm Dễ chen / Độ mới. Lấy key mất khoảng 5 phút, miễn phí, không cần thẻ:"))
         for title, url, hint in STEPS:
             row = ctk.CTkFrame(body, fg_color="transparent"); row.pack(anchor="w", pady=2)
@@ -90,10 +94,10 @@ class SettingsTab(ctk.CTkFrame):
         self.key_btn = ctk.CTkButton(row, text=_("Lưu & kiểm tra"), command=self.save_key, width=120)
         self.key_btn.pack(side="left", padx=4)
         self.keyinfo = ctk.CTkLabel(body, text="", anchor="w"); self.keyinfo.pack(anchor="w", padx=4)
-        ctk.CTkLabel(body, text=_("Key được mã hoá theo tài khoản Windows, không ghi log. Mỗi key có 10.000 quota/ngày ≈ 4–5 lần Khám phá."),
+        ctk.CTkLabel(body, text=_("Key được mã hóa theo tài khoản Windows. Quota hiển thị là ước tính của NeyKey."),
                      wraplength=760, justify="left", anchor="w", text_color=theme.MUTED).pack(anchor="w", padx=4)
 
-        body = sec(_("Đăng nhập kênh (thời gian xem, giữ chân, nguồn lượt xem)"),
+        body = sec(2, _("Đăng nhập kênh (thời gian xem, giữ chân, nguồn lượt xem)"),
                    _("NeyKey chỉ xin quyền ĐỌC số liệu kênh, không đăng/sửa/xoá gì. Chỉ chủ kênh (hoặc người quản lý kênh) đăng nhập được. "
                      "Đăng nhập ở tab Kênh, mỗi profile 1 kênh."))
         self.oauth_mode = ctk.CTkSegmentedButton(body, values=[_(v) for v in OAUTH_MODES.values()], command=self.pick_oauth_mode)
@@ -119,7 +123,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(row, text=_("8. Sang tab Kênh: kênh đang đăng nhập bằng client cũ vẫn chạy; muốn chuyển hẳn sang client mới thì bấm Đăng xuất kênh rồi Đăng nhập kênh."),
                      wraplength=560, justify="left", anchor="w").pack(side="left", padx=6)
 
-        body = sec(_("Cập nhật"))
+        body = sec(3, _("Cập nhật"))
         self.mode = ctk.CTkOptionMenu(body, values=[_("Khi mở app"), _("Chỉ khi tôi bấm Cập nhật")], command=self.set_mode, width=240)
         self.mode.pack(anchor="w", pady=(8, 0))
         self.bg_var = ctk.BooleanVar(value=False)
@@ -140,8 +144,22 @@ class SettingsTab(ctk.CTkFrame):
         self.upd_btn = ctk.CTkButton(row, text=_("Kiểm tra bản mới"), width=160, command=self.check_update)
         self.upd_btn.pack(side="left")
 
-        body = sec(_("Độ chính xác dự báo (backtest)"))
+        body = sec(4, _("Độ chính xác dự báo (backtest)"))
         self.bt = ctk.CTkLabel(body, text="", wraplength=760, justify="left", anchor="w"); self.bt.pack(anchor="w", padx=4)
+
+        self.show_section(self.groups[0])
+
+    def active_group(self):
+        return self.groups.index(self.navigation.get())
+
+    def show_section(self, title):
+        if self.navigation.get() != title:
+            self.navigation.set(title)
+        for card in self.outer.winfo_children():
+            card.pack_forget()
+        for card in self.sections[title]:
+            card.pack(fill="x", padx=(0, 10), pady=(0, 12))
+        self.outer._parent_canvas.yview_moveto(0)
 
     def refresh(self):
         k = security.load_api_key()

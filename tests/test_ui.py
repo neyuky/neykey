@@ -108,7 +108,13 @@ def test_charts_and_logo_draw_without_error():
         charts.donut(cv, [("a", 3, "#fff"), ("b", 0, "#000")], "3/3", "")     # 1 phần = 100%: vẽ hình tròn, không lỗi arc 360°
         charts.donut(cv, [], "", "trống")
         charts.line(cv, [("2026-12-01", 10), ("2026-12-02", 90)], "")
+        from types import SimpleNamespace
+        charts._inspect(SimpleNamespace(widget=cv, x=0))
+        assert any(cv.itemcget(i, "text") == "2026-12-01   10"
+                   for i in cv.find_withtag("probe") if cv.type(i) == "text")
         charts.line(cv, None, "không có số")
+        charts._inspect(SimpleNamespace(widget=cv, x=100))
+        assert not cv.find_withtag("probe")
         assert any(cv.type(i) == "text" and cv.itemcget(i, "text") == "không có số" for i in cv.find_all())
         assert theme.logo(16).width() == 16
     finally:
@@ -166,3 +172,20 @@ def test_visible_cols_keeps_priority_order():
         assert cols == set(OPTIONAL[:len(cols)]) and prev <= cols
         prev = cols
     assert visible_cols(1400) == set(OPTIONAL)
+
+
+def test_sparkline_requires_matching_snapshot_and_market(monkeypatch):
+    from types import SimpleNamespace
+    from app.ui import tabs_discover
+    points = [("2026-12-01", 12), ("2026-12-02", 24)]
+
+    def cached(con, kind, key):
+        assert kind == "trends" and key == ["music", "VN", "vi", "today 3-m"]
+        return "2026-12-02", points
+
+    monkeypatch.setattr(tabs_discover, "cache_last", cached)
+    app = SimpleNamespace(con=None, profile=SimpleNamespace(country="VN", language="vi"))
+    row = {"date": "2026-12-01", "text": "music"}
+    assert tabs_discover.recent_points(app, row) is None
+    row["date"] = "2026-12-02"
+    assert tabs_discover.recent_points(app, row) == points

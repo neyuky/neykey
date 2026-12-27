@@ -12,8 +12,12 @@ keep = [p for p in (app_dir / "data", app_dir / "config.local.json") if p.exists
 tmp = Path(tempfile.mkdtemp(prefix="neykey_keep_"))
 for p in keep:
     shutil.move(str(p), tmp / p.name)
+icon = root / "assets" / "neykey.ico"
 cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--name", "NeyKey",
-       "--collect-all", "customtkinter", "--icon", str(root / "assets" / "neykey.ico"), "--specpath", str(root / "build"), *args, str(root / "main.py")]
+       "--collect-all", "customtkinter", "--icon", str(icon), "--add-data", f"{icon}:assets",
+       "--add-data", f"{root / 'assets' / 'discover.png'}:assets",
+       "--add-data", f"{root / 'assets' / 'discover-small.png'}:assets",
+       "--specpath", str(root / "build"), *args, str(root / "main.py")]
 code = subprocess.call(cmd, cwd=root)
 app_dir.mkdir(parents=True, exist_ok=True)
 for p in keep:

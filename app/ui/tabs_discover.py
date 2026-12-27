@@ -9,6 +9,7 @@ import customtkinter as ctk
 from ..database import cache_get, cache_last, cache_put
 from ..i18n import _, DIR, STAGE, TREND, label
 from ..models import keyword as kwm
+from ..scoring.score import W
 from ..providers import autocomplete, trends, youtube_api
 from ..tracking import tracker
 from ..tracking.tracker import BREAKOUT
@@ -169,41 +170,47 @@ def verdict(r):
 class ChartPanel(ctk.CTkScrollableFrame):
     """Khung bên phải: tổng quan (tròn) + từ đang chọn: đồng hồ điểm, chỉ số Cao/Vừa/Thấp, đường Trends lên xuống, bằng chứng.
     Cuộn được: màn hình thấp vẫn xem đủ."""
-    def __init__(self, parent, app, empty_text):
+    def __init__(self, parent, app, empty_text, allow_follow=False):
         super().__init__(parent, fg_color="transparent", width=372)
+        self.allow_follow = allow_follow
         self.app, self.empty_text, self.parts, self.tree = app, empty_text, None, None
         card = lambda: theme.card(self)
         head = lambda parent, text: ctk.CTkLabel(parent, text=text, anchor="w", font=(theme.FONT_SEMI, 14), text_color=theme.TEXT)
-        c1 = card(); c1.pack(fill="x")
+        c1 = card()
+        c1.pack(side="bottom", fill="x", pady=(10, 0))
         head(c1, _("Tổng quan kết quả")).pack(fill="x", padx=14, pady=(10, 0))
         self.pie = charts.canvas(c1, 130); self.pie.configure(bg=theme.SURF)
         self.pie.pack(fill="x", padx=6, pady=(4, 10))
-        c2 = card(); c2.pack(fill="both", expand=True, pady=(10, 0))
-        self.kw_title = head(c2, _("Chọn 1 từ trong bảng để xem biểu đồ."))
-        self.kw_title.configure(wraplength=330, justify="left")
+        c2 = card(); c2.pack(fill="both", expand=True)
+        title_bar = ctk.CTkFrame(c2, fg_color="transparent")
+        title_bar.pack(fill="x", padx=14, pady=(12, 0))
+        self.follow = theme.btn(title_bar, "", self._toggle_follow, kind="ghost", height=31, width=112)
+        self.kw_title = head(title_bar, _("Chọn 1 từ trong bảng để xem biểu đồ."))
+        self.kw_title.configure(wraplength=330, justify="left", font=(theme.FONT_SEMI, 19))
         self.verdict = ctk.CTkLabel(c2, text="", anchor="w", justify="left", wraplength=330, font=(theme.FONT_SEMI, 12), text_color=theme.TEXT)
-        self.kw_title.pack(fill="x", padx=14, pady=(10, 0))
-        self.verdict.pack(fill="x", padx=14, pady=(2, 0))   # 1 câu kết luận: gộp điểm + xu hướng để người mới biết nên làm gì
+        self.kw_title.pack(side="left", fill="x", expand=True)
+        theme.autowrap(self.kw_title, pad=0, minimum=120)
+        self.verdict.pack(fill="x", padx=14, pady=(2, 0))
         g = ctk.CTkFrame(c2, fg_color="transparent"); g.pack(fill="x", padx=8, pady=(4, 0))
-        self.gauge = charts.canvas(g, 104); self.gauge.configure(bg=theme.SURF, width=150)
+        self.gauge = charts.canvas(g, 122); self.gauge.configure(bg=theme.SURF, width=122)
         self.gauge.pack(side="left")
-        self.gauge.after_idle(lambda: charts.gauge(self.gauge, None, "–", "", theme.MUTED))
+        charts.gauge(self.gauge, None, "–", "", theme.MUTED)
         chips = ctk.CTkFrame(g, fg_color="transparent"); chips.pack(side="left", fill="x", expand=True, padx=(4, 6))
         self.chips = {}
         for k, name, tip in METRICS:
             row = ctk.CTkFrame(chips, fg_color="transparent"); row.pack(fill="x", pady=1)
             ctk.CTkLabel(row, text=_(name), font=(theme.FONT, 12), text_color=theme.MUTED, anchor="w", width=78, height=22).pack(side="left")
             theme.help_icon(row, _(tip)).pack(side="left")
-            self.chips[k] = ctk.CTkLabel(row, text="–", height=22, corner_radius=11, fg_color=theme.LINE, text_color=theme.TEXT, font=(theme.FONT_SEMI, 11))
+            self.chips[k] = ctk.CTkLabel(row, text="–", height=22, fg_color="transparent", text_color=theme.MUTED, font=(theme.FONT_SEMI, 12))
             self.chips[k].pack(side="right", ipadx=6)
         row = ctk.CTkFrame(c2, fg_color="transparent"); row.pack(fill="x", padx=14, pady=(2, 0))
         self.sub = ctk.CTkLabel(row, text=_("Google Trends: mức quan tâm theo thời gian (0–100, tương đối)"), text_color=theme.MUTED,
-                                font=(theme.FONT, 11), anchor="w", wraplength=220, justify="left")
+                                font=(theme.FONT, 11), anchor="w", wraplength=336, justify="left")
         self.sub.pack(side="top", anchor="w")
         self.span = ctk.CTkSegmentedButton(row, values=[_("7 ngày"), _("30 ngày"), _("3 tháng"), _("1 năm")], command=lambda _v: self.chart(),
-                                           selected_color=theme.PRIMARY, selected_hover_color=theme.PRIMARY_HOVER, fg_color=theme.SURF, unselected_color=theme.SURF)
-        theme.roomy(self.span, 8); self.span.set(_("3 tháng")); self.span.pack(side="top", anchor="e", pady=(4, 0))
-        self.line = charts.canvas(c2, 170); self.line.configure(bg=theme.SURF)
+                                           fg_color=theme.SURF, unselected_color=theme.SURF)
+        theme.roomy(self.span, 8); self.span.set(_("3 tháng")); self.span.pack(side="top", anchor="w", pady=(4, 0))
+        self.line = charts.canvas(c2, 144); self.line.configure(bg=theme.SURF)
         self.line.pack(fill="x", padx=6, pady=(6, 4))
         self.detail = ctk.CTkLabel(c2, text="", anchor="nw", justify="left", wraplength=330, text_color=theme.MUTED, font=(theme.FONT, 12))
         self.detail.pack(fill="both", expand=True, padx=14, pady=(0, 10))
@@ -224,30 +231,58 @@ class ChartPanel(ctk.CTkScrollableFrame):
             return charts.donut(self.pie, [], "", self.empty_text)
         charts.donut(self.pie, self.parts, f"{self.parts[0][1]}/{sum(n for _l, n, _c in self.parts)}", "")
 
+    def _toggle_follow(self):
+        if not self.tree or not self.tree.selection():
+            return
+        row = self.row_of(self.tree.selection()[0])
+        if not row or "kid" not in row.keys():
+            return
+        try:
+            kwm.set_watchlist(self.app.con, row["kid"], not row["watchlist"])
+        except Exception as exc:
+            self.app.con.rollback()
+            self.app.say(_("Lỗi: {e}", e=explain(exc)))
+            return
+        self.app.refresh_views()
+
     def _detail_numbers(self, r):
-        """Đồng hồ điểm + chip Cao/Vừa/Thấp cho 4 chỉ số (giống vidIQ: điểm tổng + Volume/Competition)."""
+        """Điểm tổng và mức Cao/Vừa/Thấp cho 4 chỉ số."""
         ok = r is not None and r["date"] is not None and r["score"] is not None
         sc = row_values(r)[1] if ok else ""
         partial = sc.endswith("*")
         color = theme.NODATA if not ok or partial else theme.GOOD if r["score"] >= 60 else theme.MID if r["score"] >= 40 else theme.BAD
         band = (_("Thiếu dữ liệu") if partial else _("Đáng làm") if r["score"] >= 60 else _("Cân nhắc") if r["score"] >= 40 else _("Yếu")) if ok else \
-               (_("Đang phân tích…") if r is None else _("Chưa phân tích"))
+               (_("Đang phân tích…") if r is None else _("Chưa phân tích") if r["date"] is None else _("Thiếu dữ liệu"))
         charts.gauge(self.gauge, r["score"] if ok else None, sc.rstrip("*") if ok else "–", band, color)
         for k, ch in self.chips.items():
             v = r[k] if r is not None and r["date"] is not None else None
             lv = next(((t, getattr(theme, c)) for th, t, c in LEVEL if v is not None and v >= th), None)
             idle = "…" if r is None else "–" if r["date"] is None else _("Không đủ dữ liệu")   # đang/chưa phân tích: không báo "thiếu dữ liệu" oan
-            ch.configure(text=f"{_(lv[0])} · {v:.0f}" if lv else idle, fg_color=lv[1] if lv else theme.LINE,
-                         text_color=theme.ON_BADGE if lv else theme.MUTED)
-        text, col = verdict(r) if ok and not partial else ("", theme.TEXT)
+            ch.configure(text=f"{_(lv[0])}  ·  {v:.0f}" if lv else idle, text_color=lv[1] if lv else theme.MUTED)
+        text, col = verdict(r) if ok and not partial else ("", theme.MUTED)
+        if partial:
+            text = _("Điểm tạm tính · Thiếu dữ liệu từ một số nguồn.")
         self.verdict.configure(text=text, text_color=col)
 
     def chart(self):
         """Đường Trends của từ đang chọn, lấy từ bản đã tra gần nhất (không gọi mạng)."""
         sel, p = (self.tree.selection() if self.tree else ()), self.app.profile
         if not sel or not p:
+            self.follow.pack_forget()
+            self.kw_title.configure(text=_("Chọn một từ khóa"))
+            self.verdict.configure(text="")
+            self.sub.configure(text=_("Google Trends: mức quan tâm theo thời gian (0–100, tương đối)"))
+            self.detail.configure(text="")
+            charts.gauge(self.gauge, None, "–", "", theme.MUTED)
+            for chip in self.chips.values():
+                chip.configure(text="–", text_color=theme.MUTED)
             return charts.line(self.line, None, _("Chọn 1 từ trong bảng để xem biểu đồ."))
         r, t = self.row_of(sel[0]), self.iid_text(sel[0])
+        if self.allow_follow and r and "kid" in r and "watchlist" in r:
+            self.follow.configure(text=_("Bỏ theo dõi") if r["watchlist"] else _("+ Theo dõi"))
+            self.follow.pack(side="right", before=self.kw_title, padx=(6, 0))
+        else:
+            self.follow.pack_forget()
         self.kw_title.configure(text=t)
         self._detail_numbers(r)
         span = self.span.get()
@@ -268,12 +303,23 @@ class ChartPanel(ctk.CTkScrollableFrame):
             made = _("Video đã làm {id}: view sau 7 ngày {a}, sau 30 ngày {b}", id=r["made_video_id"], a=v("actual_views_7d"), b=v("actual_views_30d"))
         self.detail.configure(text="\n".join(x for x in (_("Bằng chứng: {e}", e=ev) if ev else "", made) if x))
 
+def recent_points(app, row):
+    """Chỉ vẽ khi ngày dữ liệu Trends khớp với ngày chấm điểm."""
+    p = app.profile
+    if p is None or not row["date"]:
+        return None
+    day, points = cache_last(app.con, "trends", [row["text"], p.country, p.language, "today 3-m"])
+    return points if day == row["date"] else None
+
+
 class ResultView(ctk.CTkFrame):
     """Kết quả dạng thẻ (mặc định, dễ đọc) hoặc bảng chi tiết đủ 17 cột. Hai dạng luôn cùng dữ liệu, cùng dòng đang chọn."""
     def __init__(self, parent, panel, row_of, iid_text, empty_text, multi=False):
         super().__init__(parent, fg_color="transparent")
+        self.panel = panel
         self.box, self.tree = make_table(self)
-        self.cards = CardList(self, lambda r: dict(zip(COLS, row_values(r))), empty_text, multi)
+        self.cards = CardList(self, lambda r: dict(zip(COLS, row_values(r))), empty_text, multi,
+                              points_for=lambda row: recent_points(panel.app, row))
         self.head = header(self)
         self.head.pack(fill="x", pady=(0, 2))
         self.cards.pack(fill="both", expand=True)
@@ -295,7 +341,8 @@ class ResultView(ctk.CTkFrame):
 
     def switch(self, parent):
         seg = ctk.CTkSegmentedButton(parent, values=[_("Thẻ"), _("Bảng chi tiết")], command=self._show, height=36,
-                                     selected_color=theme.PRIMARY, selected_hover_color=theme.PRIMARY_HOVER, fg_color=theme.SURF2, unselected_color=theme.SURF2)
+                                     fg_color=theme.SURF2, unselected_color=theme.SURF2)
+        self.layout_switch = seg
         seg.set(_("Thẻ"))
         return theme.roomy(seg)
 
@@ -330,8 +377,11 @@ class ResultView(ctk.CTkFrame):
             add_row(self.tree, row_values(r) if r is not None else (t, _("Đang phân tích…")) + ("–",) * (len(COLS) - 2),
                     r["evidence"] if r is not None else None, iid=iid)
         self.cards.set_items(items)
+        if first is None and not self.cards.selection():
+            self.panel.tree = None
+            self.panel.chart()
         if self.user_pick and sel and self.tree.exists(sel[0]):
-            self._select(sel)
+            self._select(tuple(i for i in sel if self.tree.exists(i)))
         elif first is not None:
             self.user_pick = False
             self._select((first,))
@@ -340,55 +390,227 @@ class DiscoverTab(ctk.CTkFrame):
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
         self.app, self.rows = app, []
-        bar = ctk.CTkFrame(self, fg_color="transparent")
-        bar.pack(fill="x", pady=(4, 10))
-        theme.btn(bar, _("Xuất CSV"), self.export, kind="ghost", height=40).pack(side="right", padx=(6, 0))
-        theme.btn(bar, _("Sao chép tag"), self.copy_tags, kind="ghost", height=40).pack(side="right", padx=(6, 0))
-        search = ctk.CTkFrame(bar, fg_color="transparent")   # gói sau cùng: cửa sổ hẹp thì ô tìm co lại, nút phụ không bị đẩy mất
-        self.btn = theme.btn(search, _("Khám phá"), self.go, height=42, width=130, font=(theme.FONT_SEMI, 15))
-        self.btn.pack(side="right", padx=(8, 0))
-        self.seed = ctk.CTkEntry(search, width=160, height=42, font=(theme.FONT, 15), placeholder_text=_("Nhập chủ đề, ví dụ: cô đơn"))
-        self.seed.pack(side="left", fill="x", expand=True)
+        self.profile_id = None
+        self.pending = []
+        self.filtered = []
+        self.intro = ctk.CTkFrame(self, fg_color="transparent")
+        banner = ctk.CTkFrame(self.intro, fg_color="transparent")
+        banner.pack(fill="x", pady=(4, 12))
+        theme.discover_art(banner, theme.BG).pack(side="left", padx=(0, 16))
+        copy = ctk.CTkFrame(banner, fg_color="transparent")
+        copy.pack(side="left", fill="x", expand=True)
+        question = ctk.CTkFrame(copy, fg_color="transparent")
+        question.pack(anchor="w")
+        ctk.CTkLabel(question, text=_("Video tiếp theo"), font=("Segoe UI Black", 27),
+                     text_color=theme.TEXT).pack(side="left")
+        ctk.CTkLabel(question, text=_("làm về gì?"), font=("Segoe UI Black", 27, "italic"),
+                     text_color=theme.ACCENT).pack(side="left", padx=(7, 0))
+        hint = ctk.CTkLabel(copy, text=_("Nhập một chủ đề để xem nhu cầu, độ cạnh tranh và dự báo 30 ngày."),
+                            font=(theme.FONT, 14), text_color=theme.MUTED, anchor="w", justify="left")
+        theme.autowrap(hint).pack(fill="x", pady=(4, 0))
+
+        self.search = ctk.CTkFrame(self, fg_color=theme.SURF, bg_color=theme.BG, border_width=1, border_color=theme.LINE, corner_radius=7)
+        self.back_button = theme.btn(self.search, "←", self._back, kind="quiet", width=42, height=36,
+                                     font=(theme.FONT_SEMI, 20), text_color=theme.ACCENT)
+        self.btn = theme.btn(self.search, _("Khám phá"), self.go, height=40, width=138, corner_radius=5, font=(theme.FONT_SEMI, 15))
+        self.btn.pack(side="right", padx=6, pady=6)
+        self.search_icon = ctk.CTkLabel(self.search, text=theme.ICONS["discover"], font=(theme.ICON_FONT, 18),
+                     text_color=theme.ACCENT)
+        self.search_icon.pack(side="left", padx=(16, 4))
+        self.seed = ctk.CTkEntry(self.search, width=160, height=40, fg_color=theme.SURF, border_width=0, font=(theme.FONT, 15),
+                                placeholder_text=_("Nhập chủ đề, ví dụ: cô đơn"))
+        self.seed.pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.seed.bind("<Return>", lambda e: self.go())
-        body = ctk.CTkFrame(self, fg_color="transparent")
-        self.panel = ChartPanel(body, app, _("Bấm Khám phá để xem tổng quan."))
-        self.panel.pack(side="right", fill="y", padx=(10, 0))
+        self.seed.bind("<FocusIn>", lambda e: self.search.configure(border_color=theme.ACCENT), add="+")
+        self.seed.bind("<FocusOut>", lambda e: self.search.configure(border_color=theme.LINE), add="+")
+        self.search_slot = ctk.CTkFrame(self.intro, fg_color="transparent", height=52)
+        self.search_slot.pack(fill="x", pady=(4, 12))
+        self.examples = ctk.CTkFrame(self.intro, fg_color="transparent")
+        self.history = ctk.CTkFrame(self, fg_color="transparent")
+        self.actions = ctk.CTkFrame(self, fg_color="transparent")
+        self.export_btn = theme.btn(self.actions, _("Xuất CSV"), self.export, kind="ghost", width=100)
+        self.export_btn.pack(side="right", padx=(6, 0))
+        self.tags_btn = theme.btn(self.actions, _("Sao chép tag"), self.copy_tags, kind="ghost", width=120)
+        self.tags_btn.pack(side="right", padx=(6, 0))
+        self.options = [_("Tất cả"), _("≥ 60 điểm"), _("Đang lên"), _("Thiếu dữ liệu")]
+        self.filters = ctk.CTkSegmentedButton(self.actions, values=self.options, height=36, command=self._filter)
+        theme.roomy(self.filters, 10).pack(side="left")
+        self.filters.set(self.options[0])
+        self.count = ctk.CTkLabel(self.actions, text="", font=(theme.MONO, 13), text_color=theme.MUTED)
+        self.body = body = ctk.CTkFrame(self, fg_color="transparent")
+        self.panel = ChartPanel(body, app, _("Bấm Khám phá để xem tổng quan."), allow_follow=True)
+        self.panel.pack(side="right", fill="y", padx=(14, 0))
         self.view = ResultView(body, self.panel, lambda iid: next((r for r in self.rows if r["text"] == iid), None), lambda iid: iid,
-                               _("Nhập 1 chủ đề (ví dụ: cô đơn) rồi bấm Khám phá.\nNeyKey sẽ tìm bộ từ khóa và chấm điểm từng từ."))
+                               _("Chưa có từ khóa nào khớp bộ lọc."))
         self.view.pack(side="left", fill="both", expand=True)
-        self.view.cards.empty_extra = self._examples
-        self.view.switch(bar).pack(side="right", padx=(6, 0))
-        search.pack(side="left", fill="x", expand=True, padx=(0, 14))
+        self.view.switch(self.actions).pack(side="right", padx=(6, 8))
+        self.count.pack(side="left", padx=12)
         self.tree = self.view.tree
-        self.note = ctk.CTkLabel(self, text=_("Google Trends / YouTube = số thật lấy từ Google Trends và YouTube (top 10 video khi tìm từ đó). Điểm = NeyKey tự tính, ≥60 là đáng làm. Không có “lượt tìm/tháng” vì Google và YouTube không công bố số này.") + " " + _("Điểm có dấu * = thiếu nguồn dữ liệu, chưa chấm đủ."),
-                                 anchor="w", justify="left", wraplength=1000,
-                                 text_color=theme.MUTED, font=(theme.FONT, 11))
-        self.note.pack(side="bottom", fill="x", pady=(6, 0)); theme.autowrap(self.note)   # pack đáy trước bảng: cửa sổ thấp thì bảng co, không đẩy chữ khuất
-        body.pack(fill="both", expand=True)
+        self.note = ctk.CTkLabel(self, text=_("≥60 điểm là đáng làm. Dấu * chỉ điểm thiếu nguồn. Google Trends đo mức quan tâm tương đối."),
+                                 anchor="w", justify="left", text_color=theme.MUTED, font=(theme.FONT, 12))
+        theme.autowrap(self.note)
+        self._start()
+
+    def display_state(self):
+        """Giữ lựa chọn khi đổi giao diện, không tìm lại qua mạng."""
+        return dict(profile=self.profile_id, seed=self.seed.get(), rows=self.rows,
+                    choice=self.options.index(self.filters.get()), selection=self.view.selection(),
+                    table=self.view.mode == "table", period=self.panel.span.cget("values").index(self.panel.span.get()))
+
+    def restore_display(self, state):
+        if state["profile"] != self.profile_id:
+            return
+        if state["seed"]:
+            self.seed.insert(0, state["seed"])
+        if not state["rows"]:
+            return
+        self.rows = state["rows"]
+        self.filters.set(self.options[state["choice"]])
+        self.panel.span.set(self.panel.span.cget("values")[state["period"]])
+        self._fill(self.rows)
+        if state["table"]:
+            self.view.layout_switch.set(_("Bảng chi tiết"))
+            self.view._show(_("Bảng chi tiết"))
+        selection = state["selection"]
+        if selection and self.tree.exists(selection[0]):
+            self.view._select((selection[0],))
+
+    def _back(self):
+        if self.btn.cget("state") == "disabled":
+            return
+        self.profile_id = None
+        self.refresh()
+
+    def _start(self):
+        self.back_button.pack_forget()
+        self.search_icon.pack(side="left", before=self.seed, padx=(16, 4))
+        for widget in (self.search, self.actions, self.body, self.note):
+            widget.pack_forget()
+        self.intro.pack(fill="x", pady=(10, 28))
+        self.search.pack(in_=self.search_slot, fill="x")
+        self.search.lift()
+        self.examples.pack(fill="x")
+        self.history.pack(fill="both", expand=True)
 
     def refresh(self):
-        pass
+        profile = self.app.profile
+        if not profile:
+            return
+        if profile.id == self.profile_id:
+            if self.rows:
+                watched = {r[0] for r in self.app.con.execute(
+                    "SELECT id FROM keywords WHERE profile_id=? AND watchlist=1", (profile.id,))}
+                for row in self.rows:
+                    if "kid" in row:
+                        row["watchlist"] = row["kid"] in watched
+                self.panel.chart()
+            return
+        self.profile_id = profile.id
+        self.rows, self.pending, self.filtered = [], [], []
+        if self.seed.get():
+            self.seed.delete(0, "end")
+            # CTkEntry khởi tạo cờ focus=True dù chưa từng nhận FocusIn.
+            if self.focus_get() != self.seed._entry:
+                self.seed._activate_placeholder()
+        self._start()
+        self._history()
+        for widget in self.examples.winfo_children():
+            widget.destroy()
+        recent = self.app.con.execute(
+            "SELECT seed FROM keywords WHERE profile_id=? AND seed<>'' GROUP BY seed ORDER BY MAX(id) DESC LIMIT 3",
+            (profile.id,)).fetchall()
+        seeds = [row[0] for row in recent]
+        title = _("Chủ đề gần đây") if seeds else _("Thử ngay:")
+        ctk.CTkLabel(self.examples, text=title, text_color=theme.MUTED).pack(side="left", padx=(0, 12))
+        if not seeds:
+            seeds = ("cô đơn", "chữa lành", "nấu ăn ngon") if profile.language == "vi" else ("lofi music", "home workout", "easy recipes")
+        for seed in seeds:
+            label_text = seed if len(seed) <= 22 else seed[:21] + "…"
+            theme.btn(self.examples, "↗  " + label_text, lambda text=seed: self._try(text), kind="quiet",
+                      text_color=theme.ACCENT, width=88, height=32, corner_radius=4).pack(side="left", padx=(0, 8))
 
-    def _examples(self, box):
-        """Màn trống: vài chủ đề mẫu, bấm là chạy luôn (người mới không phải nghĩ nên gõ gì)."""
-        ctk.CTkLabel(box, text=_("Thử ngay:"), text_color=theme.FAINT, font=(theme.FONT, 12)).pack(pady=(18, 6))
-        row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack()
-        lang = getattr(self.app.profile, "language", "vi")
-        for w in (("cô đơn", "chữa lành", "nấu ăn ngon") if lang == "vi" else ("lofi music", "home workout", "easy recipes")):
-            theme.btn(row, w, lambda w=w: self._try(w), kind="ghost", height=32, corner_radius=16).pack(side="left", padx=4)
+    def _history(self):
+        """Dùng số liệu đã lưu của hồ sơ đang chọn, không gọi mạng."""
+        for widget in self.history.winfo_children():
+            widget.destroy()
+        profile = self.app.profile
+        rows = self.app.con.execute(
+            "SELECT k.id AS kid, k.text, k.stage, k.trend_type, k.watchlist, k.made_video_id, k.actual_views_7d, k.actual_views_30d, s.* "
+            "FROM keywords k JOIN snapshots s ON s.keyword_id=k.id "
+            "WHERE k.profile_id=? AND s.date=(SELECT MAX(date) FROM snapshots WHERE keyword_id=k.id) "
+            "ORDER BY s.date DESC, s.score DESC, k.id LIMIT 3", (profile.id,)).fetchall()
+        if not rows:
+            theme.h2(self.history, _("Cách đọc điểm NeyKey")).pack(anchor="w")
+            weights = [(name, round(W["fresh" if key == "freshness" else key] * 100)) for key, name, tip in METRICS]
+            bar = ctk.CTkFrame(self.history, fg_color="transparent")
+            bar.pack(fill="x", pady=(14, 10))
+            for i, (label_text, weight) in enumerate(weights):
+                bar.grid_columnconfigure(i, weight=weight, uniform="weight")
+                color = (theme.ACCENT, theme.BLUE, theme.MUTED, theme.FAINT)[i]
+                ctk.CTkFrame(bar, width=1, height=5, fg_color=color).grid(row=0, column=i, sticky="ew", padx=(0, 4))
+                ctk.CTkLabel(bar, text=f"{_(label_text)}  {weight}%", font=(theme.FONT_SEMI, 12),
+                             text_color=theme.MUTED).grid(row=1, column=i, sticky="w", pady=(6, 0))
+            ctk.CTkLabel(self.history, text=self.note.cget("text"), text_color=theme.MUTED).pack(anchor="w")
+            return
+
+        heading = ctk.CTkFrame(self.history, fg_color="transparent")
+        heading.pack(fill="x", pady=(0, 8))
+        theme.h2(heading, _("Từ khóa phân tích gần đây")).pack(side="left")
+        theme.btn(heading, _("Bộ từ khóa") + "   →", lambda: self.app.tabs.set(_("Bộ từ khóa")),
+                  kind="quiet", text_color=theme.ACCENT, width=120).pack(side="right")
+        def open_recent(text):
+            if self.btn.cget("state") == "disabled":
+                return
+            self.rows = [dict(item) for item in rows]
+            self.filters.set(self.options[0])
+            self.seed.delete(0, "end")
+            self.seed.insert(0, text)
+            self._fill(self.rows)
+            self.view._select((text,))
+
+        for row in rows:
+            line = ctk.CTkFrame(self.history, fg_color=theme.SURF, corner_radius=4)
+            line.pack(fill="x", pady=1)
+            score = row["score"]
+            partial = row["demand"] is None or row["easy"] is None
+            value = "–" if score is None else f"{int(score)}" + ("*" if partial else "")
+            color = theme.MUTED if partial or score is None else theme.GOOD if score >= 60 else theme.MID if score >= 40 else theme.BAD
+            ctk.CTkLabel(line, text=value, text_color=color, font=(theme.MONO, 16, "bold"), width=58).pack(side="left", padx=6, pady=9)
+            ctk.CTkLabel(line, text=row["date"], text_color=theme.MUTED, font=(theme.MONO, 13)).pack(side="right", padx=18)
+            change = "–"
+            if row["trends_avg7"] is not None and row["trends_base90"]:
+                change = f"{100 * (row['trends_avg7'] / row['trends_base90'] - 1):+.0f}%"
+            ink = theme.GOOD if change.startswith("+") else theme.BAD if change.startswith("-") else theme.MUTED
+            ctk.CTkLabel(line, text=change, width=72, text_color=ink, font=(theme.MONO, 14, "bold")).pack(side="right")
+            charts.sparkline(line, recent_points(self.app, row), theme.SURF, width=230, height=42).pack(side="right", padx=8)
+            name = row["text"]
+            ctk.CTkLabel(line, text=name, anchor="w", text_color=theme.TEXT, font=(theme.FONT_SEMI, 14)).pack(side="left")
+            for widget in [line, *line.winfo_children()]:
+                widget.configure(cursor="hand2")
+                widget.bind("<Button-1>", lambda event, text=name: open_recent(text))
+        ctk.CTkLabel(self.history, text=_("Điểm * còn thiếu nguồn. Biểu đồ 30 ngày · % so sánh 7 ngày gần nhất với nền 90 ngày."), text_color=theme.MUTED, font=(theme.FONT, 12)).pack(anchor="w", pady=6)
 
     def _try(self, w):
-        self.seed.delete(0, "end"); self.seed.insert(0, w); self.go()
+        if self.btn.cget("state") == "disabled":
+            return
+        self.seed.delete(0, "end")
+        self.seed.insert(0, w)
+        self.go()
 
     def go(self):
         seed, p = self.seed.get().strip(), self.app.profile
         if not p:
             return self.app.say(_("Chưa có profile. Vào tab Cài đặt tạo profile trước."))
-        if not seed:
+        if self.btn.cget("state") == "disabled":
             return
+        if not seed:
+            self.seed.focus_set()
+            return self.app.say(_("Nhập chủ đề, ví dụ: cô đơn"))
         self.btn.configure(state="disabled")
         self.view.user_pick = False
+        if self.filters.get() != self.options[0]:
+            self.filters.set(self.options[0])
+            self._filter(self.options[0])
         self.app.say(_("Đang nở từ khóa từ Autocomplete…"))
 
         def work(con, say):
@@ -447,7 +669,7 @@ class DiscoverTab(ctk.CTkFrame):
             today = date.today().isoformat()
             def show():   # hiện dần: từ đã chấm hôm nay có số, từ còn lại "Đang phân tích…"
                 done = [dict(r) for r in latest_by_profile(con, p.id) if r["text"] in set(texts) and r["date"] == today]
-                self.app.post(self._partial, (done, texts))
+                self.app.post(self._partial, (done, texts, p.id))
             show()
             res = tracker.analyze_keywords(con, p, texts, rising=rising, on_saved=show,
                                            progress=lambda i, n, t: say(_("Phân tích {i}/{n}: {t}", i=i, n=n, t=t)))
@@ -460,14 +682,57 @@ class DiscoverTab(ctk.CTkFrame):
                 if n * 2 >= ac_total:   # nguồn hỏng phần lớn truy vấn: báo, các nguồn khác vẫn chạy
                     warns.append(_("Gợi ý {s} lỗi {f}/{n} truy vấn", s=names.get(src, src), f=n, n=ac_total))
             return rows, len(items), warns
-        self.app.run_bg(work, self._done, self._fail)
+        def finish(result):
+            if self.app.profile.id == p.id:
+                self._done(result)
+            else:
+                self.btn.configure(state="normal")
+                self.app.refresh_views()
+
+        self.app.run_bg(work, finish, self._fail)
 
     def _fill(self, rows, pending=()):
-        self.view.fill([(r["text"], r, r["text"]) for r in rows] + [(t, None, t) for t in pending], rows[0]["text"] if rows else None)
+        self.pending = pending
+        if not self.body.winfo_manager():
+            self.search.pack_forget()
+            self.intro.pack_forget()
+            self.history.pack_forget()
+            self.search_icon.pack_forget()
+            self.back_button.pack(side="left", before=self.seed, padx=(5, 0))
+            self.search.pack(fill="x", pady=(4, 12))
+            self.actions.pack(fill="x", pady=(0, 8))
+            self.note.pack(side="bottom", fill="x", pady=(6, 0))
+            self.body.pack(fill="both", expand=True)
+        self._filter(self.filters.get())
         self.panel.set_parts(score_parts(rows) + ([(_("Đang phân tích"), len(pending), theme.PEND)] if pending else []))
 
+    def _filter(self, choice):
+        def matches(row):
+            if choice == self.options[1]:
+                return row["score"] is not None and row["score"] >= 60
+            if choice == self.options[2]:
+                return row["trend_type"] in ("climbing", "spike") or is_breakout(row)
+            if choice == self.options[3]:
+                return row["score"] is None or row["demand"] is None or row["easy"] is None
+            return True
+
+        self.filtered = [row for row in self.rows if matches(row)]
+        items = [(row["text"], row, row["text"]) for row in self.filtered]
+        if choice == self.options[0]:
+            items.extend((text, None, text) for text in self.pending)
+        self.count.configure(text=f"{len(items)} / {len(self.rows) + len(self.pending)}")
+        self.export_btn.configure(state="normal" if self.filtered else "disabled")
+        self.tags_btn.configure(state="normal" if self.filtered else "disabled")
+        self.view.fill(items, self.filtered[0]["text"] if self.filtered else None)
+        if not items:
+            self.panel.pack_forget()
+        elif not self.panel.winfo_ismapped():
+            self.panel.pack(side="right", fill="y", padx=(14, 0), before=self.view)
+
     def _partial(self, data):
-        done, texts = data
+        done, texts, *profile = data
+        if profile and (not self.app.profile or profile[0] != self.app.profile.id):
+            return
         have = {r["text"] for r in done}
         self.rows = done
         self._fill(done, [t for t in texts if t not in have])
@@ -485,19 +750,19 @@ class DiscoverTab(ctk.CTkFrame):
         self.app.say(_("Lỗi: {e}", e=explain(exc)))
 
     def export(self):
-        if not self.rows:
+        if not self.filtered:
             return self.app.say(_("Chưa có dữ liệu để export."))
         path = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")])
         if path:
             with open(path, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.writer(f)
                 w.writerow([_(c) for c in COLS] + [_("Bằng chứng")])
-                w.writerows(list(row_values(r)) + [r["evidence"] or ""] for r in self.rows)
+                w.writerows(list(row_values(r)) + [r["evidence"] or ""] for r in self.filtered)
             self.app.say(_("Đã export {p}", p=path))
 
     def copy_tags(self):
         tags, n = [], 0
-        for r in self.rows:
+        for r in self.filtered:
             c = len(r["text"]) + (2 if " " in r["text"] else 0) + 1   # YouTube: tag có dấu cách tính thêm 2 dấu ngoặc kép, +1 dấu phẩy
             if r["score"] is not None and n + c <= 500:
                 tags.append(r["text"]); n += c

@@ -1,25 +1,28 @@
-"""Ngôn ngữ thiết kế NeyKey: nền xanh đêm, màu chủ đạo xanh dương của icon, 3 màu tín hiệu (xanh ngọc = đang lên, vàng = cân nhắc,
-đỏ san hô = đang xuống). Bảng màu tách theo chế độ (dark/light): set_mode() đổi màu rồi App.rebuild() dựng lại giao diện.
-Icon chữ N vẽ bằng code (không cần file ảnh/PIL); icon điều hướng dùng font Segoe MDL2 Assets có sẵn trong Windows 10/11."""
+"""Bảng màu NeyKey, thành phần giao diện và icon chung cho chế độ sáng/tối."""
+import struct
+from pathlib import Path
 import tkinter as tk
 from tkinter import PhotoImage, ttk
 import tkinter.font as tkfont
 import customtkinter as ctk
 
 PALETTES = {
-    "dark": dict(BG="#0b0f17", SIDE="#0e1420", SURF="#131a26", SURF2="#1b2434", LINE="#253147", HOVER="#1f2a3d",
-                 PRIMARY="#2b7bd4", PRIMARY_HOVER="#2367b3", ACCENT="#5eb0ff", TEXT="#e9eef7", MUTED="#8b97ab", FAINT="#5f6b80",
-                 GOOD="#2dd4a7", MID="#fbbf24", BAD="#f87171", LOW="#7c8696", PEND="#3a4456",
-                 GOOD_BG="#0f3a33", MID_BG="#3a3013", BAD_BG="#3d1f24", FILL="#16304f", ON_PRIMARY="#ffffff", NODATA="#5b6b85", SEL="#1c2f47", ON_BADGE="#0b1220"),
-    # Sáng: nền xám-xanh rất nhạt, thẻ trắng; màu tín hiệu đậm hơn bản tối để chữ xanh/vàng/đỏ trên nền trắng vẫn đọc được.
-    "light": dict(BG="#f4f6fa", SIDE="#ffffff", SURF="#ffffff", SURF2="#f1f4f9", LINE="#dde3ec", HOVER="#e9eef6",
-                  PRIMARY="#2b7bd4", PRIMARY_HOVER="#2367b3", ACCENT="#2b7bd4", TEXT="#141c2b", MUTED="#5a6578", FAINT="#8c96a8",
-                  GOOD="#0a8f6d", MID="#c27c00", BAD="#e04848", LOW="#8a93a3", PEND="#c9d1de",
-                  GOOD_BG="#ddf5ee", MID_BG="#fff3d6", BAD_BG="#fde4e4", FILL="#dbe9fa", ON_PRIMARY="#ffffff", NODATA="#9aa6b8", SEL="#e3eefc", ON_BADGE="#ffffff"),
+    "dark": dict(BG="#0c0e18", SIDE="#111322", SURF="#161928", SURF2="#1e2235", LINE="#2b3047", HOVER="#292e48",
+                 PRIMARY="#6945e6", PRIMARY_HOVER="#7956f5", ACCENT="#ae96ff", BLUE="#62b4ff", TEXT="#f5f5ff", MUTED="#b1b7cf", FAINT="#9099b9",
+                 GOOD="#55e2b4", MID="#ffcb67", BAD="#ff899b", LOW="#949db8", PEND="#373d58",
+                 GOOD_BG="#153b36", MID_BG="#3c321f", BAD_BG="#422532", FILL="#282354", ON_PRIMARY="#ffffff",
+                 NODATA="#697594", SEL="#302759", ON_BADGE="#0b1220"),
+    # Xám xanh dịu cho các vùng lớn, chữ xanh mực trên cả bảng và ô nhập.
+    "light": dict(BG="#cbd3e0", SIDE="#d6ddea", SURF="#e0e5ef", SURF2="#d1d9e8", LINE="#b2bdd2", HOVER="#c2cce0",
+                  PRIMARY="#543ab5", PRIMARY_HOVER="#462f9b", ACCENT="#4b319f", BLUE="#1c549e", TEXT="#19243a", MUTED="#3d4a63", FAINT="#495771",
+                  GOOD="#065c48", MID="#764500", BAD="#a12843", LOW="#4e5b73", PEND="#b0bbd0",
+                  GOOD_BG="#c1e1d7", MID_BG="#efdcbd", BAD_BG="#f0cfd5", FILL="#c7c9ea", ON_PRIMARY="#f2f3fc",
+                  NODATA="#707c98", SEL="#c4c4ea", ON_BADGE="#f2f3fc"),
 }
 MODE = "dark"
 FONT = "Segoe UI"
 FONT_SEMI = "Segoe UI Semibold"
+MONO = "Consolas"
 ICON_FONT = "Segoe MDL2 Assets"
 ICONS = {"discover": "\uE721", "channel": "\uE714", "library": "\uE8F1", "tracking": "\uEA8F", "settings": "\uE713",
          "help": "\uE897", "globe": "\uE774", "update": "\uE895", "user": "\uE77B", "theme": "\uE706"}
@@ -59,23 +62,23 @@ def roomy(seg, pad=14):
         b.configure(width=unscale(seg, f.measure(v)) + 2 * pad)
     return seg
 
-def autowrap(label, pad=12, cap=1000):
+def autowrap(label, pad=12, cap=1000, minimum=200):
     """Chữ dài xuống dòng theo bề rộng thật (label phải pack fill="x"); cap: dòng quá dài khó đọc nên tối đa ~1000."""
     def fit(e):
-        w = int(min(cap, max(200, unscale(label, e.width) - pad)))
+        w = int(min(cap, max(minimum, unscale(label, e.width) - pad)))
         if label.cget("wraplength") != w:
             label.configure(wraplength=w)
     tk.Misc.bind(label, "<Configure>", fit, add="+")   # khung ngoài; CTkLabel.bind gắn vào chữ bên trong -> tự co mãi (treo app)
     return label
 
 def card(parent, **kw):
-    return ctk.CTkFrame(parent, fg_color=SURF, corner_radius=16, border_width=1, border_color=LINE, **kw)
+    return ctk.CTkFrame(parent, fg_color=SURF, corner_radius=14, border_width=1, border_color=LINE, **kw)
 
 def h2(parent, text):
-    return ctk.CTkLabel(parent, text=text, font=(FONT_SEMI, 15), text_color=TEXT, anchor="w")
+    return ctk.CTkLabel(parent, text=text, font=(FONT_SEMI, 16), text_color=TEXT, anchor="w")
 
 def btn(parent, text, command, kind="primary", **kw):
-    """kind: primary (xanh đặc) | ghost (nền nhạt) | quiet (chỉ chữ)."""
+    """kind: primary (tím) | ghost (nền nhạt) | quiet (chỉ chữ)."""
     style = {"primary": dict(fg_color=PRIMARY, hover_color=PRIMARY_HOVER, text_color=ON_PRIMARY),
              "ghost": dict(fg_color=SURF2, hover_color=HOVER, text_color=TEXT, border_width=1, border_color=LINE),
              "quiet": dict(fg_color="transparent", hover_color=HOVER, text_color=MUTED)}[kind]
@@ -87,10 +90,11 @@ def ctk_defaults():
     t = ctk.ThemeManager.theme
     both = lambda c: [c, c]
     t["CTkButton"].update(fg_color=both(PRIMARY), hover_color=both(PRIMARY_HOVER), text_color=both(ON_PRIMARY), corner_radius=10)
-    t["CTkEntry"].update(fg_color=both(SURF2), border_color=both(LINE), text_color=both(TEXT), placeholder_text_color=both(FAINT), corner_radius=10)
+    t["CTkEntry"].update(fg_color=both(SURF2), border_color=both(LINE), border_width=1, text_color=both(TEXT), placeholder_text_color=both(FAINT), corner_radius=10)
     t["CTkOptionMenu"].update(fg_color=both(SURF2), button_color=both(SURF2), button_hover_color=both(HOVER), text_color=both(TEXT), corner_radius=10)
     t["CTkComboBox"].update(fg_color=both(SURF2), border_color=both(LINE), button_color=both(LINE), button_hover_color=both(HOVER), text_color=both(TEXT))
-    t["CTkSegmentedButton"].update(fg_color=both(SURF2), selected_color=both(PRIMARY), selected_hover_color=both(PRIMARY_HOVER),
+    t["CTkSegmentedButton"].update(fg_color=both(SURF2), selected_color=both(PRIMARY if MODE == "dark" else "#aeafe6"),
+                                   selected_hover_color=both(PRIMARY_HOVER if MODE == "dark" else "#b5b7eb"),
                                    unselected_color=both(SURF2), unselected_hover_color=both(HOVER), text_color=both(TEXT))
     t["CTkCheckBox"].update(fg_color=both(PRIMARY), hover_color=both(PRIMARY_HOVER), border_color=both(MUTED), text_color=both(TEXT), checkmark_color=both(ON_PRIMARY))
     t["CTkLabel"].update(text_color=both(TEXT))
@@ -103,76 +107,56 @@ def ctk_defaults():
     t["CTkToplevel"].update(fg_color=both(BG))
 
 def apply(root):
-    """Bảng ttk (không theo theme của CustomTkinter) -> nền theo bảng màu, dòng cao, chọn = xanh chủ đạo."""
+    """Bảng ttk (không theo theme của CustomTkinter) -> nền theo bảng màu, dòng cao, chọn = tím chủ đạo."""
     ctk_defaults()
     st = ttk.Style(root)
     st.theme_use("clam")
-    st.configure("Treeview", background=SURF, fieldbackground=SURF, foreground=TEXT, rowheight=32, borderwidth=0, font=(FONT, 10),
+    st.configure("Treeview", background=SURF, fieldbackground=SURF, foreground=TEXT, rowheight=34, borderwidth=0, font=(FONT, 10),
                  bordercolor=SURF, lightcolor=SURF, darkcolor=SURF)
-    st.map("Treeview", background=[("selected", PRIMARY)], foreground=[("selected", "#ffffff")])
+    st.map("Treeview", background=[("selected", SEL)], foreground=[("selected", TEXT)])
     st.configure("Treeview.Heading", background=SURF2, foreground=MUTED, relief="flat", borderwidth=0, padding=(6, 6), font=(FONT, 10, "bold"))
     st.map("Treeview.Heading", background=[("active", LINE)])
     for o in ("Horizontal.TScrollbar", "Vertical.TScrollbar"):
         st.configure(o, background=LINE, troughcolor=SURF, bordercolor=SURF, arrowcolor=MUTED, lightcolor=LINE, darkcolor=LINE)
         st.map(o, background=[("active", PRIMARY)])
 
-def _hex(c):
-    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
-
 def logo(size, bg=None):
-    """Icon NeyKey: ô vuông bo góc xanh (đậm dần xuống dưới) + khung trắng bên trong hở góc trên phải, đường xu hướng ↗
-    phóng ra (từ khóa đang lên). Khử răng cưa 3x3. bg=None: góc trong suốt."""
-    top, bot, white = _hex("#5eb0ff"), _hex("#2b7bd4"), (255, 255, 255)   # màu icon cố định, không theo chế độ sáng/tối
-    back = _hex(bg) if bg else None
-    def rbox(x, y, a, b, r):   # trong hình vuông bo góc [a,b]x[a,b], bán kính góc r
-        if not (a <= x <= b and a <= y <= b):
-            return False
-        dx, dy = max(a + r - x, 0, x - (b - r)), max(a + r - y, 0, y - (b - r))
-        return dx * dx + dy * dy <= r * r
-    inside_box = lambda x, y: rbox(x, y, 0, 1, 0.22)
-    def seg(x, y, x1, y1, x2, y2, hw):   # gần đoạn thẳng trong khoảng hw
-        vx, vy = x2 - x1, y2 - y1
-        t = max(0, min(1, ((x - x1) * vx + (y - y1) * vy) / (vx * vx + vy * vy)))
-        return (x - x1 - t * vx) ** 2 + (y - y1 - t * vy) ** 2 <= hw * hw
-    def tri(x, y, p, q, r):
-        d = lambda a, b, c: (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1])
-        s1, s2, s3 = d((x, y), p, q), d((x, y), q, r), d((x, y), r, p)
-        return not ((s1 < 0 or s2 < 0 or s3 < 0) and (s1 > 0 or s2 > 0 or s3 > 0))
-    def in_n(x, y):
-        ring = rbox(x, y, 0.2, 0.8, 0.17) and not rbox(x, y, 0.3, 0.7, 0.09)
-        if ring and x > 0.54 and y < 0.46:   # khung hở ở góc trên phải cho mũi tên đi ra
-            ring = False
-        pts = ((0.38, 0.62), (0.50, 0.50), (0.57, 0.57), (0.71, 0.31))   # đường xu hướng zigzag đi lên
-        arrow = any(seg(x, y, *pts[i], *pts[i + 1], 0.045) for i in range(3)) or tri(x, y, (0.84, 0.16), (0.60, 0.22), (0.78, 0.40))
-        return ring or arrow
-    img = PhotoImage(width=size, height=size)
-    rows, alpha = [], []
-    for py in range(size):
-        row, arow = [], []
-        for px in range(size):
-            box = ink = 0
-            for sy in (1, 3, 5):
-                for sx in (1, 3, 5):
-                    x, y = (px + sx / 6) / size, (py + sy / 6) / size
-                    if inside_box(x, y):
-                        box += 1
-                        ink += in_n(x, y)
-            g = py / max(size - 1, 1)
-            base = tuple(round(top[i] * (1 - g) + bot[i] * g) for i in range(3))
-            col = tuple(round(base[i] * (box - ink) / 9 + white[i] * ink / 9) for i in range(3)) if box else (0, 0, 0)
-            if back:   # trộn mép với màu nền chỗ đặt icon
-                col = tuple(round(col[i] + back[i] * (9 - box) / 9) for i in range(3))
-            row.append("#%02x%02x%02x" % col)
-            arow.append(box >= 5 or bool(back))
-        rows.append("{" + " ".join(row) + "}")
-        alpha.append(arow)
-    img.put(" ".join(rows))
-    if not back:
-        for py, arow in enumerate(alpha):
-            for px, a in enumerate(arow):
-                if not a:
-                    img.transparency_set(px, py, True)
-    return img
+    """Dùng các ảnh PNG trong icon Windows cho cả sidebar và màn hình chào."""
+    icon = (Path(__file__).resolve().parents[2] / "assets" / "neykey.ico").read_bytes()
+    count = struct.unpack_from("<H", icon, 4)[0]
+    frames = {}
+    for index in range(count):
+        width, length, offset = struct.unpack_from("<B7xII", icon, 6 + index * 16)
+        frames[width or 256] = icon[offset:offset + length]  # ICO quy ước 0 là 256 px.
+
+    width = min((w for w in frames if w >= size), default=max(frames))
+    image = PhotoImage(data=frames[width], format="png")
+    if width != size:
+        # Tk chỉ zoom theo hệ số nguyên. Sao chép từng cột và hàng cho cỡ ngoài bộ icon.
+        columns = PhotoImage(width=size, height=width)
+        scaled = PhotoImage(width=size, height=size)
+        for dest in range(size):
+            src = int((dest + 0.5) * width / size)
+            columns.tk.call(columns, "copy", image, "-from", src, 0, src + 1, width, "-to", dest, 0)
+        for dest in range(size):
+            src = int((dest + 0.5) * width / size)
+            scaled.tk.call(scaled, "copy", columns, "-from", 0, src, size, src + 1, "-to", 0, dest)
+        image = scaled
+    if not bg:
+        return image
+    result = PhotoImage(width=size, height=size)
+    result.put(bg, to=(0, 0, size, size))
+    result.tk.call(result, "copy", image)
+    return result
+
+def discover_art(parent, background, *, small=False):
+    """Ảnh xuất sẵn từ assets/discover.svg, không kéo giãn theo chiều rộng cửa sổ."""
+    name = "discover-small.png" if small else "discover.png"
+    image = PhotoImage(master=parent, file=str(Path(__file__).resolve().parents[2] / "assets" / name))
+    label = tk.Label(parent, image=image, bg=background, bd=0, padx=0, pady=0)
+    label.image = image
+    return label
+
 
 def help_icon(parent, text):
     """Dấu ⓘ: rê chuột vào hiện giải thích (giống dấu ? cạnh tiêu đề của Google Trends)."""
@@ -193,7 +177,7 @@ def help_icon(parent, text):
     return icon
 
 class TabBar(ctk.CTkFrame):
-    """Thanh tab gạch chân: chữ + vạch xanh trượt dưới tab đang chọn. API giống CTkSegmentedButton (set/get + command(nhãn))."""
+    """Thanh tab gạch chân: chữ + vạch tím trượt dưới tab đang chọn. API giống CTkSegmentedButton (set/get + command(nhãn))."""
     def __init__(self, parent, values, command=None, font_size=14):
         super().__init__(parent, fg_color="transparent")
         self.command, self.cur, self.btns = command, None, {}

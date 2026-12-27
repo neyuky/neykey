@@ -1,4 +1,4 @@
-"""Cửa sổ chính NeyKey: thanh điều hướng bên trái (icon + chữ, vạch chọn trượt), tiêu đề trang, thông báo trượt góc phải dưới,
+"""Cửa sổ chính NeyKey: thanh điều hướng bên trái (icon + chữ, dấu chọn xiên), tiêu đề trang, thông báo trượt góc phải dưới,
 thanh chạy mỏng khi đang xử lý. Trang: Khám phá | Kênh | Bộ từ khóa | Theo dõi | Cài đặt. UI vi/en (i18n.py), đổi ngay không cần mở lại.
 Network work runs in threads (run_bg); each worker opens its own SQLite connection."""
 import datetime as dt
@@ -19,12 +19,54 @@ from .tabs_library import LibraryTab
 from .tabs_settings import SettingsTab
 from .tabs_tracking import TrackingTab
 
-PAGES = (("Khám phá", "discover", DiscoverTab, "Khám phá từ khóa", "Gõ 1 chủ đề: NeyKey tìm bộ từ đang lên và chấm điểm từng từ."),
+PAGES = (("Khám phá", "discover", DiscoverTab, "Khám phá từ khóa", "Gợi ý YouTube, Google Trends và điểm cơ hội cho kênh của bạn."),
          ("Kênh", "channel", ChannelTab, "Kênh của bạn", "Video nào trúng, người xem đến từ đâu, chủ đề nào hợp kênh nhất."),
          ("Bộ từ khóa", "library", LibraryTab, "Bộ từ khóa", "Mọi từ bạn đã khám phá. Chọn từ để phân tích, theo dõi hoặc đánh dấu đã làm video."),
-         ("Theo dõi", "tracking", TrackingTab, "Theo dõi", "Từ khóa đang canh: cập nhật mỗi ngày, báo khi bắt đầu lên hoặc tụt."),
-         ("Cài đặt", "settings", SettingsTab, "Cài đặt", "API key, đăng nhập kênh, ngôn ngữ, cập nhật."))
+         ("Theo dõi", "tracking", TrackingTab, "Theo dõi", "Theo dõi biến động hằng ngày và đối thủ mới trong top 10."),
+         ("Cài đặt", "settings", SettingsTab, "Cài đặt", "Quản lý hồ sơ, kết nối YouTube và lịch cập nhật."))
 UI_LANGS = {"vi": "VI", "en": "EN"}
+
+class NavItem(tk.Canvas):
+    """Thanh chọn vát hai nét theo logo, tự thu thành icon khi cửa sổ hẹp."""
+    def __init__(self, parent, key, icon, command):
+        row = ctk.CTkFrame(parent, height=44, fg_color="transparent")
+        row.pack(fill="x", pady=2)
+        row.pack_propagate(False)
+        super().__init__(row, width=1, height=1, bg=theme.SIDE, highlightthickness=0, takefocus=True, cursor="hand2")
+        self.pack(fill="both", expand=True)
+        self.key, self.icon = key, icon
+        self.selected = False
+        self.hover = False
+        self.bind("<Configure>", self.redraw)
+        for event in ("<Enter>", "<Leave>", "<FocusIn>", "<FocusOut>"):
+            self.bind(event, self.redraw)
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            self.bind(event, lambda e: command(key))
+
+    def redraw(self, event=None):
+        if event and event.type in (tk.EventType.Enter, tk.EventType.Leave):
+            self.hover = event.type == tk.EventType.Enter
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        compact = w < h * 2
+        focus = self.focus_get() is self
+        color = theme.MUTED
+        if self.selected or self.hover or focus:
+            color = theme.ON_PRIMARY if self.selected else theme.TEXT
+            fill = theme.PRIMARY if self.selected else theme.HOVER
+            cut = h * (.16 if compact else .34)
+            end = w - (.1 if compact else .25) * h
+            self.create_polygon(0, 0, end, 0, end-cut, h, 0, h, fill=fill, outline="")
+            if self.selected:
+                self.create_polygon(end+3, 0, w, 0, w-cut, h, end+3-cut, h, fill=theme.BLUE, outline="")
+        if focus:
+            self.create_rectangle(1, 1, w-2, h-2, outline=theme.ACCENT, dash=(2, 3))
+        self.create_text(w*.43 if compact else h*.48, h/2, text=theme.ICONS[self.icon],
+                         fill=color, font=(theme.ICON_FONT, -max(1, round(h*.38))))
+        if not compact:
+            self.create_text(h*1.02, h/2, text=_(self.key), anchor="w", fill=color,
+                             font=(theme.FONT_SEMI, -max(1, round(h*.325))))
+
 
 class Pages:
     """Thay CTkTabview: giữ API .set(tên đã dịch) / .get() mà các tab đang dùng (vd self.app.tabs.set(_("Cài đặt")))."""
@@ -87,6 +129,7 @@ class App(ctk.CTk):
         self._q = queue.Queue()
         self._jobs, self._stale = 0, set()
         self._build_ui()
+        self.bind("<Configure>", self._fit, add="+")
         self.after(100, self._poll)
         self.welcome = None if self.profile else Welcome(self)   # lần đầu: màn chào 3 bước thay vì thả vào Cài đặt
         if self.profile and load_settings()["update_mode"] == "on_open":
@@ -98,34 +141,28 @@ class App(ctk.CTk):
     def _build_ui(self):
         theme.apply(self)
         self.configure(fg_color=theme.BG)
-        self.side = side = ctk.CTkFrame(self, fg_color=theme.SIDE, corner_radius=0, width=232)
+        self.side = side = ctk.CTkFrame(self, fg_color=theme.SIDE, corner_radius=0, width=216)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         brand = ctk.CTkFrame(side, fg_color="transparent")
-        brand.pack(fill="x", padx=18, pady=(22, 26))
-        self._logo = theme.logo(38, bg=theme.SIDE)
+        brand.pack(fill="x", padx=18, pady=(22, 20))
+        self._logo = theme.logo(40, bg=theme.SIDE)
         tk.Label(brand, image=self._logo, bg=theme.SIDE, bd=0).pack(side="left")
         self._brand, self._names = brand, names = brand, ctk.CTkFrame(brand, fg_color="transparent")
         names.pack(side="left", padx=10)
-        ctk.CTkLabel(names, text="NeyKey", font=(theme.FONT_SEMI, 20), text_color=theme.TEXT, height=24, anchor="w").pack(anchor="w")
-        ctk.CTkLabel(names, text=_("Từ khóa YouTube đang lên"), font=(theme.FONT, 11), text_color=theme.MUTED, height=16, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(names, text="NeyKey", font=("Segoe UI Black", 23, "italic"), text_color=theme.TEXT, height=28, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(names, text=_("Từ khóa YouTube đang lên"), font=(theme.FONT, 10), text_color=theme.MUTED, height=16, anchor="w").pack(anchor="w")
 
+        ctk.CTkFrame(side, height=1, fg_color=theme.LINE).pack(fill="x", padx=18, pady=(0, 16))
         self.nav, nav = {}, ctk.CTkFrame(side, fg_color="transparent")
         nav.pack(fill="x", padx=12)
         for key, icon, *_r in PAGES:
-            b = ctk.CTkButton(nav, text=f"        {_(key)}", anchor="w", height=42, corner_radius=10, fg_color="transparent",
-                              hover_color=theme.HOVER, text_color=theme.MUTED, font=(theme.FONT_SEMI, 14), command=lambda k=key: self.show(k))
-            b.pack(fill="x", pady=2)
-            ic = ctk.CTkLabel(b, text=theme.ICONS[icon], font=(theme.ICON_FONT, 16), text_color=theme.MUTED, width=20, fg_color="transparent")
-            ic.place(x=14, rely=0.5, anchor="w")
-            ic.bind("<Button-1>", lambda e, k=key: self.show(k))
-            b.bind("<Configure>", lambda e: self._snap_bar(), add="+")   # lúc mới mở nút chưa có vị trí thật: đặt lại vạch khi có
-            self.nav[key] = (b, ic)
-        self._bar = ctk.CTkFrame(nav, width=4, height=22, corner_radius=2, fg_color=theme.ACCENT)
-        self._bar_y = None
+            if key == "Cài đặt":
+                ctk.CTkFrame(nav, height=1, fg_color=theme.LINE).pack(fill="x", padx=4, pady=12)
+            self.nav[key] = NavItem(nav, key, icon, self.show)
 
         foot = ctk.CTkFrame(side, fg_color="transparent")
-        foot.pack(side="bottom", fill="x", padx=14, pady=16)
+        foot.pack(side="bottom", fill="x", padx=12, pady=14)
         self.update_btn = theme.btn(foot, "", None, height=34)   # chỉ hiện khi có bản mới
         self.update_btn.configure(fg_color=theme.GOOD, hover_color=theme.GOOD, text_color=theme.ON_BADGE)
         self._prof_card = prof = theme.card(foot)
@@ -139,7 +176,7 @@ class App(ctk.CTk):
         row.pack(fill="x")
         self.lang_seg = ctk.CTkSegmentedButton(row, values=list(UI_LANGS.values()), height=30, width=96, font=(theme.FONT_SEMI, 12),
                                                command=lambda v: self.set_lang(next(k for k, x in UI_LANGS.items() if x == v)),
-                                               fg_color=theme.SURF2, selected_color=theme.PRIMARY, selected_hover_color=theme.PRIMARY_HOVER,
+                                               fg_color=theme.SURF2,
                                                unselected_color=theme.SURF2, unselected_hover_color=theme.HOVER)
         self.lang_seg.set(UI_LANGS[i18n.LANG])
         self.lang_seg.pack(side="left")
@@ -150,7 +187,7 @@ class App(ctk.CTk):
         self._ver.pack(fill="x", pady=(8, 0))
         # bản thu gọn (cửa sổ hẹp): nút kênh + nút đổi ngôn ngữ dạng icon thay cho thẻ profile và VI/EN
         self._mini = ctk.CTkFrame(foot, fg_color="transparent")
-        self._prof_btn = theme.btn(self._mini, theme.ICONS["user"], self._profile_popup, kind="ghost", width=44, height=36, font=(theme.ICON_FONT, 15))
+        self._prof_btn = theme.btn(self._mini, theme.ICONS["user"], lambda: self._profile_popup(self._prof_btn), kind="ghost", width=44, height=36, font=(theme.ICON_FONT, 15))
         self._prof_btn.pack(pady=(0, 8))
         theme.btn(self._mini, "EN" if i18n.LANG == "vi" else "VI", lambda: self.set_lang("en" if i18n.LANG == "vi" else "vi"),
                   kind="ghost", width=44, height=32, font=(theme.FONT_SEMI, 12)).pack(pady=(0, 8))
@@ -158,13 +195,14 @@ class App(ctk.CTk):
         self._mini_help.pack()
         theme.btn(self._mini, theme.ICONS["theme"], self.toggle_theme, kind="ghost", width=44, height=32, font=(theme.ICON_FONT, 13)).pack(pady=(8, 0))
         self._foot, self._lang_row, self.compact = foot, row, False
-        self.bind("<Configure>", self._fit, add="+")
 
         self.main = main = ctk.CTkFrame(self, fg_color=theme.BG, corner_radius=0)
         main.pack(side="left", fill="both", expand=True)
         head = ctk.CTkFrame(main, fg_color="transparent")
-        head.pack(fill="x", padx=28, pady=(16, 0))
-        self.title_lbl = ctk.CTkLabel(head, text="", font=(theme.FONT_SEMI, 22), text_color=theme.TEXT, anchor="w", height=30)
+        head.pack(fill="x", padx=24, pady=(18, 0))
+        self.market = theme.btn(head, "", self._profile_popup, kind="ghost", width=100, height=34, font=(theme.FONT_SEMI, 12))
+        self.market.pack(side="right", padx=(12, 0))
+        self.title_lbl = ctk.CTkLabel(head, text="", font=(theme.FONT_SEMI, 24), text_color=theme.TEXT, anchor="w", height=34)
         self.title_lbl.pack(fill="x")
         self.sub_lbl = ctk.CTkLabel(head, text="", font=(theme.FONT, 13), text_color=theme.MUTED, anchor="w", height=20)
         self.sub_lbl.pack(fill="x")
@@ -173,7 +211,7 @@ class App(ctk.CTk):
         self.progress = ctk.CTkProgressBar(self.progress_slot, height=3, corner_radius=2, mode="indeterminate",
                                            progress_color=theme.ACCENT, fg_color=theme.BG)
         self.stage = ctk.CTkFrame(main, fg_color="transparent")
-        self.stage.pack(fill="both", expand=True, padx=20, pady=(0, 16))
+        self.stage.pack(fill="both", expand=True, padx=24, pady=(0, 16))
         self.status = Toast(main)
         self.tabs = Pages(self)
         self.views = {}
@@ -183,14 +221,13 @@ class App(ctk.CTk):
         self.show("Khám phá", animate=False)
         self.update_idletasks()
         if self.winfo_width() > 1:   # dựng lại (đổi ngôn ngữ/chế độ) không có <Configure> mới: tự xét thu gọn
-            self.set_compact(theme.unscale(self, self.winfo_width()) < 1320)
+            self.set_compact(theme.unscale(self, self.winfo_width()) < 1220)
 
     def show(self, key, animate=True):
-        """Mở 1 trang: vạch chọn trượt tới mục đó, trang mới trượt nhẹ lên."""
-        for k, (b, ic) in self.nav.items():
-            on = k == key
-            b.configure(fg_color=theme.SURF2 if on else "transparent", text_color=theme.TEXT if on else theme.MUTED)
-            ic.configure(text_color=theme.ACCENT if on else theme.MUTED, fg_color=theme.SURF2 if on else "transparent")
+        """Đổi trang và đánh dấu mục đang mở."""
+        for k, item in self.nav.items():
+            item.selected = k == key
+            item.redraw()
         for v in self.views.values():
             v._neykey_ease = getattr(v, "_neykey_ease", 0) + 1   # huỷ hiệu ứng trượt đang chạy, không thì nó place trang cũ lại
             v.place_forget()
@@ -200,15 +237,9 @@ class App(ctk.CTk):
             self._stale.discard(key)
             page.refresh()
         title, sub = next((t, s) for k, _i, _c, t, s in PAGES if k == key)
-        self.title_lbl.configure(text=_(title)); self.sub_lbl.configure(text=_(sub))
+        self.title_lbl.configure(text=_(title))
+        self.sub_lbl.configure(text=_(sub))
         self.update_idletasks()
-        b = self.nav[key][0]
-        y = theme.unscale(b, b.winfo_y() + b.winfo_height() / 2) - 11
-        if self._bar_y is None or not animate:
-            self._bar.place(x=0, y=y); self._bar_y = y
-        else:
-            y0, self._bar_y = self._bar_y, y
-            theme.ease(self._bar, y0, y, 180, lambda v: self._bar.place(x=0, y=v))
         if animate:
             page.place(x=0, y=14, relwidth=1, relheight=1)
             theme.ease(page, 14, 0, 160, lambda v: page.place_configure(y=v))
@@ -216,15 +247,15 @@ class App(ctk.CTk):
             page.place(x=0, y=0, relwidth=1, relheight=1)
 
     def _fit(self, e):
-        """Dưới ~1320 (đơn vị thiết kế, vd laptop 14" Full HD phóng 150% = 1280): sidebar chỉ còn icon, nhường chỗ cho bảng."""
+        """Dưới 1220 đơn vị thiết kế: sidebar chỉ còn icon, nhường chỗ cho bảng."""
         if e.widget is self:
-            on = theme.unscale(self, e.width) < 1320
+            on = theme.unscale(self, e.width) < 1220
             if on != self.compact:
                 self.set_compact(on)
 
     def set_compact(self, on):
         self.compact = on
-        self.side.configure(width=76 if on else 232)
+        self.side.configure(width=76 if on else 216)
         for w in (self._prof_card, self._lang_row, self._ver):
             w.pack_forget()
         self._mini.pack_forget()
@@ -234,28 +265,19 @@ class App(ctk.CTk):
         else:
             self._names.pack(side="left", padx=10)
             self._prof_card.pack(fill="x", pady=(0, 10)); self._lang_row.pack(fill="x"); self._ver.pack(fill="x", pady=(8, 0))
-        for key, (b, ic) in self.nav.items():
-            b.configure(text="" if on else f"        {_(key)}", anchor="center" if on else "w")
-            ic.place_configure(**(dict(relx=0.5, x=0, anchor="center") if on else dict(relx=0, x=14, anchor="w")))
-            ic.lift()   # đổi chữ làm CTkButton tạo lại nhãn chữ, đè lên icon
-        self.after_idle(self._snap_bar)
 
-    def _profile_popup(self):
+    def _profile_popup(self, anchor=None):
         """Sidebar thu gọn: chọn kênh bằng menu bật lên ngay cạnh nút."""
-        m = tk.Menu(self, tearoff=0, bg=theme.SURF, fg=theme.TEXT, activebackground=theme.PRIMARY, activeforeground=theme.ON_PRIMARY, font=(theme.FONT, 11))
+        if hasattr(self, "_profile_menu"):
+            self._profile_menu.destroy()
+        self._profile_menu = m = tk.Menu(self, tearoff=0, bg=theme.SURF, fg=theme.TEXT, activebackground=theme.PRIMARY, activeforeground=theme.ON_PRIMARY, font=(theme.FONT, 11))
+        self._profile_choice = tk.StringVar(value=self.profile_menu.get())
         for p in self._profiles:
             label = f"{p.name} ({p.language}/{p.country})"
-            m.add_radiobutton(label=label, value=label, variable=tk.StringVar(value=self.profile_menu.get()),
+            m.add_radiobutton(label=label, value=label, variable=self._profile_choice,
                               command=lambda l=label: (self.profile_menu.set(l), self._pick_profile(l)))
-        b = self._prof_btn
-        m.tk_popup(b.winfo_rootx() + b.winfo_width() + 4, b.winfo_rooty())
-
-    def _snap_bar(self):
-        if self.tabs.cur in self.nav:
-            b = self.nav[self.tabs.cur][0]
-            self._bar_y = theme.unscale(b, b.winfo_y() + b.winfo_height() / 2) - 11
-            self._bar._neykey_ease = getattr(self._bar, "_neykey_ease", 0) + 1   # huỷ hiệu ứng trượt đang chạy
-            self._bar.place(x=0, y=self._bar_y)
+        b = anchor or self.market
+        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
 
     def busy(self):
         """Có việc nền (không lặng lẽ) đang chạy: kết quả sẽ trả về widget cũ nếu dựng lại giao diện lúc này."""
@@ -275,10 +297,13 @@ class App(ctk.CTk):
     def rebuild(self):
         """Dựng lại toàn bộ giao diện (sau khi đổi ngôn ngữ / sáng-tối), giữ profile + trang đang mở."""
         cur = self.tabs.cur
+        discover_state = self.views["Khám phá"].display_state()
+        settings_group = self.views["Cài đặt"].active_group()
         for w in (self.side, self.main):
             w.destroy()
-        self._bar_y = None   # _jobs giữ nguyên: rebuild chỉ chạy khi không còn việc nền
         self._build_ui()
+        self.views["Khám phá"].restore_display(discover_state)
+        self.views["Cài đặt"].show_section(self.views["Cài đặt"].groups[settings_group])
         if cur:
             self.show(cur, animate=False)
         if getattr(self, "welcome", None):   # đang ở màn chào (vd vừa đổi VI/EN): dựng lại đúng bước đó bằng ngôn ngữ mới
@@ -359,11 +384,13 @@ class App(ctk.CTk):
         self.refresh_views()
 
     def _pick_profile(self, label):
-        self.profile = next((p for p in self._profiles if label.startswith(p.name + " (")), self.profile)
+        self.profile = next((p for p in self._profiles if label == f"{p.name} ({p.language}/{p.country})"), self.profile)
         self.refresh_views()
 
     def refresh_views(self):
         """Chỉ nạp lại trang đang xem; trang khác đánh dấu cũ, mở tới mới nạp (Bộ từ khóa ~1000 widget: nạp hết làm đơ vài giây)."""
+        if self.profile:
+            self.market.configure(text=f"   {self.profile.language.upper()}  ·  {self.profile.country}   ▾   ")
         self._stale = set(self.views)
         if self.tabs.cur in self.views:
             self._stale.discard(self.tabs.cur)

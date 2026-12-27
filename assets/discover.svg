@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 144" width="264" height="144">
+  <title>NeyKey — Discover a video</title>
+  <defs>
+    <linearGradient id="sky" x2=".24" y2="1">
+      <stop stop-color="#35268d"/>
+      <stop offset=".46" stop-color="#8559ec"/>
+      <stop offset=".8" stop-color="#ffa2ba"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".86" y2="1">
+      <stop stop-color="#e3d6ff"/>
+      <stop offset=".52" stop-color="#9973ec"/>
+      <stop offset="1" stop-color="#4767d7"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".82" y2="1">
+      <stop stop-color="#62cdff"/>
+      <stop offset=".45" stop-color="#5374f8"/>
+      <stop offset="1" stop-color="#6631dc"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".35" y2="1">
+      <stop stop-color="#f1f6ff"/>
+      <stop offset=".75" stop-color="#ccdeff"/>
+      <stop offset="1" stop-color="#948bf3"/>
+    </linearGradient>
+    <clipPath id="screen">
+      <rect x="48" y="22" width="148" height="92" rx="10"/>
+    </clipPath>
+  </defs>
+  <g transform="rotate(9 125 70)">
+    <rect x="58" y="23" width="150" height="94" rx="11" fill="#272268" stroke="#6253b6" stroke-width="2"/>
+    <rect x="62" y="27" width="142" height="86" rx="8" fill="#4740a1"/>
+  </g>
+  <g transform="rotate(-7 122 68)">
+    <rect x="46" y="23" width="152" height="96" rx="12" fill="#312870"/>
+    <g clip-path="url(#screen)">
+      <path fill="url(#sky)" d="M48 22h148v92H48z"/>
+      <circle cx="97" cy="69" r="29" fill="#ffd6dd" opacity=".14"/>
+      <circle cx="97" cy="69" r="20" fill="#ffe1bc"/>
+      <path d="M53 66h39m11-8h27m-12 4h21" fill="none" stroke="#ffdecf" stroke-linecap="round" opacity=".7"/>
+      <path fill="#9260cd" d="M47 71l11 6 15-7 21 10 21-8 8 2 33-20 41 21v41H47z"/>
+      <path fill="#5736a9" d="M47 59l26 19 12 3 20 9 21-11 6 1 34-15 32 16v35H47z"/>
+      <path fill="#312878" d="M47 74l20 7 20 12 18 4 28-8 6 1 58-22v47H47z"/>
+      <path fill="#1f205a" d="M47 92q45 20 74 10t76-20v34H47z"/>
+      <path d="M135 34l-18 12m-40-9-8 5" stroke="#ecd9ff" stroke-width="1.3" stroke-linecap="round"/>
+      <g fill="#fff0df">
+        <circle cx="149" cy="45" r="1.2"/><circle cx="173" cy="35" r="1"/>
+        <circle cx="88" cy="42" r="1"/><circle cx="64" cy="54" r=".9"/>
+      </g>
+    </g>
+    <rect x="48" y="22" width="148" height="92" rx="10" fill="none" stroke="url(#edge)" stroke-width="2.5"/>
+    <path d="M60 102h76" stroke="#c4c9ff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
+    <path d="M60 102h24" stroke="#eeebff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="84" cy="102" r="2.8" fill="#fff"/>
+  </g>
+  <g stroke-linecap="round">
+    <path d="M195 102l31 27" stroke="#342d87" stroke-width="14"/>
+    <path d="M195 100l31 27" stroke="#987aff" stroke-width="12"/>
+    <path d="M204 105l22 19" stroke="#ccbaff" stroke-width="3"/>
+    <circle cx="173" cy="81" r="37" fill="#26225c" opacity=".64"/>
+    <circle cx="173" cy="77" r="35" fill="url(#glass)" stroke="url(#rim)" stroke-width="6"/>
+    <path d="M149 72a25 25 0 0 1 18-19" fill="none" stroke="#b4ddff" stroke-width="3"/>
+    <path d="M164 66q0-4 4-2l20 11q4 2 0 4l-20 12q-4 2-4-2z" fill="#fff"/>
+  </g>
+  <path fill="#9976fc" d="M25 36q2 10 10 11-9 2-10 11-2-9-10-11 8-1 10-11"/>
+  <path fill="#5396ef" d="M230 41q1 7 8 9-7 1-8 9-2-8-8-9 6-2 8-9"/>
+</svg>

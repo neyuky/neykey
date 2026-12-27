@@ -17,7 +17,13 @@ class TrackingTab(ctk.CTkFrame):
         self.btn.pack(side="left", padx=(0, 6))
         theme.btn(bar, _("Đánh dấu đã xem"), self.seen, kind="ghost", height=40).pack(side="left", padx=(0, 6))
         self.rows = {}
-        body = ctk.CTkFrame(self, fg_color="transparent")
+        self.empty = theme.card(self)
+        theme.h2(self.empty, _("Chưa có từ khóa theo dõi")).pack(anchor="w", padx=26, pady=(24, 6))
+        ctk.CTkLabel(self.empty, text=_("Chọn từ khóa trong thư viện, rồi bấm Thêm vào Theo dõi để nhận cảnh báo khi xu hướng thay đổi."),
+                     text_color=theme.MUTED, wraplength=700, justify="left").pack(anchor="w", padx=26)
+        theme.btn(self.empty, _("Mở bộ từ khóa"), lambda: app.tabs.set(_("Bộ từ khóa"))).pack(anchor="w", padx=26, pady=(16, 24))
+        self.actions = bar
+        self.body = body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True)
         empty = _("Chưa theo dõi từ nào. Ở tab Bộ từ khóa, chọn từ rồi bấm Thêm vào Theo dõi.")
         self.panel = ChartPanel(body, app, empty)
@@ -48,7 +54,17 @@ class TrackingTab(ctk.CTkFrame):
         if p:
             for a in self.app.con.execute("SELECT type,message,created_at,seen FROM alerts WHERE profile_id=? ORDER BY id DESC LIMIT 100", (p.id,)):
                 self.alerts.insert("end", f"{'  ' if a['seen'] else '● '}[{a['created_at'][:10]}] {label(ALERT, a['type']) if a['type'] in ALERT else a['type']}: {a['message']}\n")
-        self.alerts.configure(state="disabled")
+        has_alerts = bool(self.alerts.get("1.0", "end").strip())
+        if not has_alerts:
+            self.alerts.insert("end", _("Chưa có cảnh báo."))
+        self.alerts.configure(state="disabled", height=100 if has_alerts else 42)
+        if rows or has_alerts:
+            self.empty.pack_forget()
+            self.actions.pack(fill="x", pady=(4, 10))
+            self.body.pack(fill="both", expand=True)
+        else:
+            self.body.pack_forget()
+            self.empty.pack(fill="x", pady=12)
 
     def refresh_remote(self, silent=False):
         p = self.app.profile

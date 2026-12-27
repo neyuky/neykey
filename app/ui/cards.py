@@ -3,7 +3,7 @@ selection() / selection_set() / exists() / sự kiện <<TreeviewSelect>>, nên 
 import tkinter.font as tkfont
 import customtkinter as ctk
 from ..i18n import _
-from . import theme
+from . import charts, theme
 
 PAGE = 40   # mỗi lần vẽ tối đa 40 thẻ: CustomTkinter chậm khi có hàng trăm widget
 
@@ -19,10 +19,11 @@ def _band(r, score):
     return (theme.GOOD, _("Đáng làm")) if s >= 60 else (theme.MID, _("Cân nhắc")) if s >= 40 else (theme.BAD, _("Yếu"))
 
 class CardList(ctk.CTkScrollableFrame):
-    def __init__(self, parent, values_of, empty_text, multi=False):
+    def __init__(self, parent, values_of, empty_text, multi=False, points_for=None):
         """values_of(row) -> dict tên cột -> chữ đã định dạng (row_values). multi: Ctrl+bấm để chọn nhiều thẻ."""
         super().__init__(parent, fg_color=theme.SURF, corner_radius=12)
         self.values_of, self.empty_text, self.multi = values_of, empty_text, multi
+        self.points_for = points_for
         self.items, self.cards, self._sel, self.shown = [], {}, [], 0
         self.clicked = False   # lần chọn gần nhất do người dùng bấm (không phải chương trình tự chọn)
         self.empty_extra, self.empty_icon = None, "discover"
@@ -51,9 +52,9 @@ class CardList(ctk.CTkScrollableFrame):
         self.cards, self.shown = {}, 0
         if not items:
             box = ctk.CTkFrame(self, fg_color="transparent")
-            box.pack(pady=(90, 20))
+            box.pack(pady=(42, 20))
             ctk.CTkLabel(box, text=theme.ICONS[self.empty_icon], font=(theme.ICON_FONT, 40), text_color=theme.FAINT).pack()
-            ctk.CTkLabel(box, text=self.empty_text, text_color=theme.MUTED, font=(theme.FONT, 15), justify="center", wraplength=460).pack(pady=(14, 0))
+            ctk.CTkLabel(box, text=self.empty_text, text_color=theme.MUTED, font=(theme.FONT, 15), justify="center", wraplength=360).pack(pady=(14, 0))
             if self.empty_extra:
                 self.empty_extra(box)
             return
@@ -90,55 +91,73 @@ class CardList(ctk.CTkScrollableFrame):
 
     def _paint(self):
         for iid, c in self.cards.items():
-            c.configure(border_color=theme.ACCENT if iid in self._sel else theme.SURF2, fg_color=theme.SEL if iid in self._sel else theme.SURF2)
+            selected = iid in self._sel
+            if getattr(c, "selected", False) != selected:
+                c.selected = selected
+                bg = theme.SEL if selected else theme.SURF
+                c.configure(border_color=bg, fg_color=bg)
+                if selected:
+                    c.marker.place(x=2, rely=.5, anchor="w")
+                else:
+                    c.marker.place_forget()
+                if c.spark is not None:
+                    c.spark.configure(bg=bg)
 
     def _card(self, iid, r, text):
-        """1 dòng gọn kiểu vidIQ: Điểm | Từ khóa | Xu hướng | Trends tuần | YouTube view TB | Dự báo. Chi tiết xem ở khung bên phải."""
+        """Một dòng kết quả: Điểm | Từ khóa | 30 ngày | Xu hướng | Trends tuần | YouTube view TB | Dự báo. Chi tiết xem ở khung bên phải."""
         v = self.values_of(r) if r is not None else {}
         score = v.get("Điểm", "")
         color, band = _band(r, score)
-        c = ctk.CTkFrame(self, fg_color=theme.SURF2, corner_radius=10, border_width=2, border_color=theme.SURF2, height=46)
-        c.pack(fill="x", padx=6, pady=3)
+        c = ctk.CTkFrame(self, fg_color=theme.SURF, corner_radius=8, border_width=1, border_color=theme.SURF, height=46)
+        c.pack(fill="x", padx=5, pady=1)
+        c.spark = None
+        c.marker = ctk.CTkLabel(c, text="▶", width=10, height=16, font=(theme.FONT, 10),
+                                fg_color=theme.SEL, text_color=theme.ACCENT)
         _grid(c)
-        num = score.rstrip("*") if r is not None and r["score"] is not None else ("…" if r is None else "–")
+        num = score if r is not None and r["score"] is not None else ("…" if r is None else "–")
         dark = color in (theme.GOOD, theme.MID, theme.BAD)
-        cells = [ctk.CTkLabel(c, text=num, width=46, height=30, corner_radius=15, fg_color=color, font=(theme.FONT_SEMI, 15),
-                              text_color=theme.ON_BADGE if dark else theme.TEXT)]
+        tint = {theme.GOOD: theme.GOOD_BG, theme.MID: theme.MID_BG, theme.BAD: theme.BAD_BG}
+        cells = [ctk.CTkLabel(c, text=num, width=44, height=29, corner_radius=4, fg_color=tint.get(color, "transparent"),
+                              font=(theme.MONO, 15, "bold"), text_color=color if dark else theme.MUTED)]
         name = ctk.CTkFrame(c, fg_color="transparent", width=NAME_MIN, height=30)
         name.pack_propagate(False)   # chữ dài/rút gọn không đẩy cỡ thẻ: tránh cả danh sách layout lại hàng chục vòng
         cells.append(name)
         nl = ctk.CTkLabel(name, text=text, font=(theme.FONT_SEMI, 14), text_color=theme.TEXT, anchor="w")
         nl.pack(side="left")
         bl = None
-        if r is None or r["date"] is None or not dark:   # chưa có điểm đủ nguồn: nói rõ lý do ngay cạnh tên
+        if r is None or r["date"] is None or r["score"] is None:   # chưa có điểm đủ nguồn: nói rõ lý do ngay cạnh tên
             bl = ctk.CTkLabel(name, text=band, font=(theme.FONT, 11), text_color=theme.MUTED)
             bl.pack(side="left", padx=8)
         name.bind("<Configure>", lambda e, nl=nl, bl=bl, text=text: _elide(nl, text, e.width - (bl.winfo_reqwidth() + 16 if bl else 0)))
         if r is not None and r["date"] is not None:
+            points = self.points_for(r) if self.points_for else None
+            scale = ctk.ScalingTracker.get_widget_scaling(c)
+            c.spark = charts.sparkline(c, points, theme.SURF, round(90*scale), round(26*scale))
+            cells.append(c.spark)
             trend, tt = v["Xu hướng"], r["trend_type"]
             up = tt in ("climbing", "spike") or trend == _("Breakout")
             down = tt == "declining"
-            cells.append(ctk.CTkLabel(c, text=("–" if trend == "–" else ("↗ " if up else "↘ " if down else "→ ") + trend), height=24, corner_radius=12,
-                                      fg_color="transparent" if trend == "–" else theme.GOOD_BG if up else theme.BAD_BG if down else theme.LINE,
-                                      text_color=theme.MUTED if trend == "–" else theme.GOOD if up else theme.BAD if down else theme.TEXT,
+            cells.append(ctk.CTkLabel(c, text=("–" if trend == "–" else ("↗ " if up else "↘ " if down else "→ ") + trend), height=24, corner_radius=5,
+                                      fg_color="transparent",
+                                      text_color=theme.GOOD if up else theme.BAD if down else theme.MUTED,
                                       font=(theme.FONT_SEMI, 12)))
             wk = v["Trends 7 ngày vs nền"]
-            cells.append(ctk.CTkLabel(c, text=wk, font=(theme.FONT_SEMI, 13),
+            cells.append(ctk.CTkLabel(c, text=wk, width=82, font=(theme.MONO, 14, "bold"),
                                       text_color=theme.MUTED if wk == "–" else theme.GOOD if wk.startswith("+") else theme.BAD))
             cells.append(ctk.CTkLabel(c, text=short(r["top10_avg_views"] if "top10_avg_views" in r.keys() else None), font=(theme.FONT, 13), text_color=theme.TEXT))
             fd = None if r["confidence"] == "Thấp" else r["forecast_dir"]
             cells.append(ctk.CTkLabel(c, text=v["Dự báo 30 ngày"] if fd is None else {"up": "↗ ", "down": "↘ "}.get(fd, "→ ") + v["Dự báo 30 ngày"].split(" (")[0],
                                       font=(theme.FONT, 12), text_color={"up": theme.GOOD, "down": theme.BAD}.get(fd, theme.MUTED)))
         for i, w in enumerate(cells):
-            w.grid(row=0, column=i, sticky="ew" if i == 1 else "w", padx=(10 if i == 0 else 6, 6), pady=7)
+            w.grid(row=0, column=i, sticky="ew" if i == 1 else "w", padx=(12 if i == 0 else 6, 6), pady=7)
             w._grid_col = i
         show_cols(c, self.cols)
-        for w in [c, name] + cells + list(name.winfo_children()):
+        for w in [c, c.marker] + cells + list(name.winfo_children()):
             w.bind("<Button-1>", lambda e=None, i=iid: self._click(i, e))
         return c
 
-COLW = (62, 0, 150, 130, 130, 140)   # độ rộng cột (0 = cột tên giãn hết phần còn lại); header và dòng dùng chung nên thẳng hàng
-OPTIONAL = (2, 3, 5, 4)   # cửa sổ hẹp: giữ cột theo thứ tự này (Xu hướng > Tuần này > Dự báo > View YouTube), thiếu chỗ thì ẩn bớt
+COLW = (62, 0, 104, 128, 122, 140, 140)   # độ rộng cột (0 = cột tên giãn hết phần còn lại); header và dòng dùng chung nên thẳng hàng
+OPTIONAL = (2, 3, 4, 6, 5)   # cửa sổ hẹp: giữ cột theo thứ tự này (30 ngày > Xu hướng > Tuần này > Dự báo > View YouTube), thiếu chỗ thì ẩn bớt
 NAME_MIN = 160
 
 def visible_cols(width):
@@ -152,8 +171,9 @@ def visible_cols(width):
 
 def show_cols(frame, cols):
     """Ẩn/hiện ô theo cột trên 1 dòng (thẻ hoặc hàng tiêu đề). grid_remove nhớ vị trí, grid() đặt lại đúng chỗ."""
+    scale = ctk.ScalingTracker.get_widget_scaling(frame)
     for c in OPTIONAL:
-        frame.grid_columnconfigure(c, minsize=COLW[c] if c in cols else 0)
+        frame.grid_columnconfigure(c, minsize=round(COLW[c] * scale) if c in cols else 0)
     for w in frame.winfo_children():
         c = getattr(w, "_grid_col", None)
         if c in OPTIONAL:
@@ -161,7 +181,7 @@ def show_cols(frame, cols):
 
 def _elide(lbl, text, room):
     """Từ khóa dài hơn chỗ trống: cắt bớt + "…" (tên đầy đủ hiện ở khung bên phải khi chọn), để chữ bên cạnh không bị che."""
-    f = tkfont.Font(root=lbl, font=(theme.FONT_SEMI, 14))
+    f = tkfont.Font(root=lbl, family=theme.FONT_SEMI, size=-round(14 * ctk.ScalingTracker.get_widget_scaling(lbl)))
     if f.measure(text) <= room:
         t = text
     else:
@@ -173,8 +193,9 @@ def _elide(lbl, text, room):
         lbl.configure(text=t)
 
 def _grid(f):
+    scale = ctk.ScalingTracker.get_widget_scaling(f)
     for i, w in enumerate(COLW):
-        f.grid_columnconfigure(i, minsize=w, weight=0 if w else 1)
+        f.grid_columnconfigure(i, minsize=round(w * scale), weight=0 if w else 1)
 
 def header(parent):
     """Hàng tiêu đề cố định phía trên danh sách thẻ, có ⓘ giải thích (như Google Trends)."""
@@ -182,6 +203,7 @@ def header(parent):
     _grid(h)
     cols = ((_("Điểm"), _("Điểm NeyKey 0–100 = Nhu cầu 40% + Đà tăng 30% + Dễ chen 20% + Độ mới 10%. ≥60 là đáng làm. Xám = thiếu nguồn dữ liệu nên chưa chấm đủ.")),
             (_("Từ khóa"), None),
+            (_("30 ngày"), _("Google Trends trong 30 ngày gần nhất của lần phân tích này. Dấu gạch ngang nghĩa là chưa có biểu đồ khớp ngày.")),
             (_("Xu hướng"), _("Hình dáng đường Google Trends 90 ngày: đang leo, đỉnh, đang xuống, theo mùa. Breakout = Google báo tăng hơn 5000%.")),
             (_("Trends tuần này"), _("Mức tìm kiếm 7 ngày qua so với trung bình 90 ngày trên Google Trends. +45% = tuần này nhiều hơn bình thường 45%.")),
             (_("YouTube view TB"), _("Lượt xem trung bình của 10 video đứng đầu khi tìm từ này trên YouTube (số thật từ YouTube).")),

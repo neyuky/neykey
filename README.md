@@ -4,7 +4,11 @@
 
 *A Windows desktop app that finds rising YouTube keywords, scores the opportunity for small channels, and tracks keywords over time.*
 
-**Phiên bản:** v1.1.0 · **Nền tảng:** Windows 10/11 · **Stack:** Python + CustomTkinter + SQLite · Chạy hoàn toàn trên máy của bạn, không có máy chủ NeyKey.
+**Phiên bản:** v1.2.0 · **Nền tảng:** Windows 10/11 · **Stack:** Python + CustomTkinter + SQLite · Chạy hoàn toàn trên máy của bạn, không có máy chủ NeyKey.
+
+[Tải NeyKey cho Windows](https://github.com/neyuky/neykey/releases/download/v1.2.0/NeyKey-1.2.0.zip) · [Xem giao diện và hướng dẫn](https://neyukydey.cv/projects/neykey/)
+
+Giải nén toàn bộ ZIP rồi mở `NeyKey.exe`. Khi nâng cấp, hãy thoát app và sao lưu thư mục `data` cùng tệp `config.local.json` nếu có. Giữ hai mục này bên cạnh `NeyKey.exe` để tiếp tục dùng hồ sơ cũ.
 
 ## NeyKey làm gì
 
@@ -52,7 +56,7 @@ python scripts\build_exe.py
 
 - Mọi dữ liệu, API key và phiên đăng nhập chỉ lưu trên máy của bạn. Không có máy chủ NeyKey, không quảng cáo, không bán dữ liệu.
 - Nếu bạn đăng nhập kênh, NeyKey chỉ xin quyền **đọc**: `youtube.readonly` và `yt-analytics.readonly`. App không đăng, sửa hay xoá bất cứ thứ gì trên kênh.
-- Chính sách quyền riêng tư và điều khoản: https://neyuky.github.io/neykey/
+- [Chính sách quyền riêng tư và điều khoản](https://neyukydey.cv/neykey/#privacy)
 
 ## Cấu trúc dự án
 
